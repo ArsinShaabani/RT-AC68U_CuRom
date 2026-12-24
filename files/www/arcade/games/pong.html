@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Turbo Pong</title>
+<style>body{margin:0;background:#070b17;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;touch-action:none}
+.hud{display:flex;gap:14px;align-items:center;font-weight:700}
+button{padding:7px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;cursor:pointer;font-weight:700}
+canvas{background:#0b1224;border:2px solid #38bdf8;border-radius:14px;max-width:95vw}
+</style></head><body>
+<div class="hud"><span>بازیکن ۱: <b id="s1">0</b></span><span>حریف: <b id="s2">0</b></span><button id="mBtn" onclick="toggleMode()">حالت: ۱ نفره (AI)</button><button onclick="reset()">جدید</button></div>
+<canvas id="c" width="600" height="360"></canvas>
+<p style="font-size:.8rem;color:#94a3b8">بازیکن ۱: W/S یا لمس نیمه چپ • بازیکن ۲ (در حالت ۲ نفره): ↑/↓ یا لمس نیمه راست</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let p1=140,p2=140,bx=300,by=180,vx=4.5,vy=3,s1=0,s2=0,twoP=false,k={};
+function toggleMode(){twoP=!twoP;document.getElementById('mBtn').textContent=twoP?'حالت: ۲ نفره':'حالت: ۱ نفره (AI)';reset()}
+function serve(dir){bx=300;by=180;vx=dir*4.5;vy=(Math.random()-.5)*6}
+function reset(){s1=s2=0;p1=p2=140;document.getElementById('s1').textContent=0;document.getElementById('s2').textContent=0;serve(1)}
+function loop(){
+  if(k.w)p1-=6;if(k.s)p1+=6;
+  if(twoP){if(k.u)p2-=6;if(k.d)p2+=6}else{p2+=(by-(p2+40))*0.095}
+  p1=Math.max(0,Math.min(280,p1));p2=Math.max(0,Math.min(280,p2));
+  bx+=vx;by+=vy;
+  if(by<8||by>352)vy=-vy;
+  if(bx<26&&bx>10&&by>p1&&by<p1+80){vx=Math.min(10,Math.abs(vx)*1.06);vy=(by-(p1+40))*0.16}
+  if(bx>574&&bx<590&&by>p2&&by<p2+80){vx=-Math.min(10,Math.abs(vx)*1.06);vy=(by-(p2+40))*0.16}
+  if(bx<0){s2++;document.getElementById('s2').textContent=s2;serve(1)}
+  if(bx>600){s1++;document.getElementById('s1').textContent=s1;serve(-1)}
+  x.fillStyle='#0b1224';x.fillRect(0,0,600,360);
+  x.setLineDash([8,8]);x.strokeStyle='#334155';x.beginPath();x.moveTo(300,0);x.lineTo(300,360);x.stroke();x.setLineDash([]);
+  x.fillStyle='#38bdf8';x.fillRect(14,p1,12,80);
+  x.fillStyle='#a855f7';x.fillRect(574,p2,12,80);
+  x.fillStyle='#fde047';x.beginPath();x.arc(bx,by,8,0,Math.PI*2);x.fill();
+  requestAnimationFrame(loop);
+}
+addEventListener('keydown',e=>{if(e.key==='w'||e.key==='W')k.w=1;if(e.key==='s'||e.key==='S')k.s=1;if(e.key==='ArrowUp')k.u=1;if(e.key==='ArrowDown')k.d=1});
+addEventListener('keyup',e=>{if(e.key==='w'||e.key==='W')k.w=0;if(e.key==='s'||e.key==='S')k.s=0;if(e.key==='ArrowUp')k.u=0;if(e.key==='ArrowDown')k.d=0});
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),ry=(e.clientY-r.top)*(360/r.height)-40,rx=(e.clientX-r.left)*(600/r.width);if(!twoP||rx<300)p1=ry;else p2=ry});
+loop();
+</script></body></html>

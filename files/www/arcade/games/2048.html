@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>2048 Neon</title>
+<style>body{margin:0;background:#090d1a;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px;touch-action:none}
+.hud{display:flex;gap:14px;align-items:center;font-weight:700}
+button{padding:8px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;cursor:pointer;font-weight:700}
+.board{display:grid;grid-template-columns:repeat(4,78px);gap:10px;background:#11182c;padding:12px;border-radius:16px;border:2px solid #38bdf8}
+.cell{width:78px;height:78px;border-radius:12px;display:grid;place-items:center;font-size:1.55rem;font-weight:800;transition:.12s}
+</style></head><body>
+<div class="hud"><span>امتیاز: <b id="sc">0</b></span><span>رکورد: <b id="hi">0</b></span><button onclick="reset()">شروع مجدد</button></div>
+<div class="board" id="b"></div>
+<p style="font-size:.82rem;color:#94a3b8">با کلیدهای جهت‌دار یا کشیدن انگشت (Swipe) بازی کنید</p>
+<script>
+const C={0:'#1e293b',2:'#0284c7',4:'#0369a1',8:'#7c3aed',16:'#9333ea',32:'#c026d3',64:'#db2777',128:'#e11d48',256:'#ea580c',512:'#d97706',1024:'#16a34a',2048:'#22c55e'};
+let g,sc,hi=+localStorage.getItem('arsin_2048_hi')||0;document.getElementById('hi').textContent=hi;
+function add(){const e=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!g[r][c])e.push([r,c]);if(e.length){const[r,c]=e[Math.floor(Math.random()*e.length)];g[r][c]=Math.random()<.9?2:4}}
+function slide(row){let a=row.filter(Boolean);for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;sc+=a[i];a.splice(i+1,1)}while(a.length<4)a.push(0);return a}
+function move(d){
+  const prev=JSON.stringify(g);
+  if(d==='L')g=g.map(slide);
+  if(d==='R')g=g.map(r=>slide([...r].reverse()).reverse());
+  if(d==='U')for(let c=0;c<4;c++){const col=slide([g[0][c],g[1][c],g[2][c],g[3][c]]);for(let r=0;r<4;r++)g[r][c]=col[r]}
+  if(d==='D')for(let c=0;c<4;c++){const col=slide([g[3][c],g[2][c],g[1][c],g[0][c]]).reverse();for(let r=0;r<4;r++)g[r][c]=col[r]}
+  if(JSON.stringify(g)!==prev){add();if(sc>hi){hi=sc;localStorage.setItem('arsin_2048_hi',hi);document.getElementById('hi').textContent=hi}render()}
+}
+function render(){document.getElementById('sc').textContent=sc;const b=document.getElementById('b');b.innerHTML=g.flat().map(v=>`<div class="cell" style="background:${C[v]||'#f59e0b'}">${v||''}</div>`).join('')}
+function reset(){g=Array.from({length:4},()=>Array(4).fill(0));sc=0;add();add();render()}
+addEventListener('keydown',e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'};if(m[e.key]){e.preventDefault();move(m[e.key])}});
+let sx=0,sy=0;addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY});
+addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))});
+reset();
+</script></body></html>

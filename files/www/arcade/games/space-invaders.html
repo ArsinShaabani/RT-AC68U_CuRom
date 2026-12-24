@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Star Defender</title>
+<style>body{margin:0;background:#050814;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:8px;touch-action:none}
+.hud{display:flex;gap:16px;font-weight:700}
+canvas{background:#090f22;border:2px solid #22c55e;border-radius:14px;max-width:95vw;max-height:66vh}
+.ctl{display:flex;gap:12px}
+button{padding:12px 22px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:1.05rem;font-weight:700;cursor:pointer}
+</style></head><body>
+<div class="hud"><span>امتیاز: <b id="sc">0</b></span><span>موج: <b id="wv">1</b></span><span>جان: <b id="hp">3</b></span><button style="padding:5px 12px;font-size:.82rem" onclick="reset()">جدید</button></div>
+<canvas id="c" width="420" height="480"></canvas>
+<div class="ctl"><button id="bl">◀ چپ</button><button id="bf" style="background:#22c55e;color:#052e16">🔥 شلیک</button><button id="br">راست ▶</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let px,bullets,ebullets,enemies,edir,score,wave,hp,over,keys={},cd=0;
+function spawnWave(){enemies=[];for(let r=0;r<4;r++)for(let col=0;col<7;col++)enemies.push({x:42+col*50,y:45+r*38,alive:true,t:r});edir=1.1+wave*0.25}
+function reset(){px=210;bullets=[];ebullets=[];score=0;wave=1;hp=3;over=false;document.getElementById('sc').textContent=0;document.getElementById('wv').textContent=1;document.getElementById('hp').textContent=3;spawnWave()}
+function fire(){if(!over&&cd<=0){bullets.push({x:px,y:432});cd=14}}
+function loop(){
+  if(!over){
+    if(keys.l)px=Math.max(22,px-4.5);if(keys.r)px=Math.min(398,px+4.5);if(keys.f)fire();if(cd>0)cd--;
+    bullets.forEach(b=>b.y-=7);bullets=bullets.filter(b=>b.y>-10);
+    ebullets.forEach(b=>b.y+=4.2);ebullets=ebullets.filter(b=>b.y<490);
+    let hitWall=false;
+    enemies.forEach(e=>{if(!e.alive)return;e.x+=edir;if(e.x<24||e.x>396)hitWall=true;if(Math.random()<0.0025+wave*0.0005)ebullets.push({x:e.x,y:e.y+12})});
+    if(hitWall){edir=-edir;enemies.forEach(e=>{if(e.alive){e.y+=14;if(e.y>410)over=true}})}
+    bullets.forEach(b=>enemies.forEach(e=>{if(e.alive&&Math.abs(b.x-e.x)<16&&Math.abs(b.y-e.y)<12){e.alive=false;b.y=-99;score+=25;document.getElementById('sc').textContent=score}}));
+    ebullets.forEach(b=>{if(Math.abs(b.x-px)<18&&Math.abs(b.y-445)<14){b.y=999;hp--;document.getElementById('hp').textContent=hp;if(hp<=0)over=true}});
+    if(enemies.every(e=>!e.alive)){wave++;document.getElementById('wv').textContent=wave;spawnWave()}
+  }
+  x.fillStyle='#090f22';x.fillRect(0,0,420,480);
+  x.fillStyle='#38bdf8';x.beginPath();x.moveTo(px,430);x.lineTo(px-18,456);x.lineTo(px+18,456);x.closePath();x.fill();
+  x.fillStyle='#fde047';bullets.forEach(b=>x.fillRect(b.x-2,b.y,4,11));
+  x.fillStyle='#f43f5e';ebullets.forEach(b=>x.fillRect(b.x-2,b.y,4,10));
+  const cols=['#f43f5e','#a855f7','#38bdf8','#22c55e'];
+  enemies.forEach(e=>{if(!e.alive)return;x.fillStyle=cols[e.t%4];x.fillRect(e.x-13,e.y-9,26,18);x.fillStyle='#090f22';x.fillRect(e.x-7,e.y-4,4,4);x.fillRect(e.x+3,e.y-4,4,4)});
+  if(over){x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,420,480);x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText('بازی تمام شد!',210,240)}
+  requestAnimationFrame(loop);
+}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=1;if(e.key==='ArrowRight'||e.key==='d')keys.r=1;if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();keys.f=1}});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=0;if(e.key==='ArrowRight'||e.key==='d')keys.r=0;if(e.key===' '||e.key==='ArrowUp')keys.f=0});
+[['bl','l'],['br','r'],['bf','f']].forEach(([id,k])=>{const b=document.getElementById(id);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=()=>keys[k]=0});
+reset();requestAnimationFrame(loop);
+</script></body></html>

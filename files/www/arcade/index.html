@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ArsinArcade — مرکز بازی و کنسول کلاسیک RT-AC68U</title>
+<style>
+:root{
+  --bg:#090d1a;--card:#11182c;--card2:#17203a;--border:#253257;
+  --accent:#38bdf8;--accent2:#a855f7;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#f1f5f9;--muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at top right,#172554 0%,var(--bg) 52%);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(9,13,26,.82);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:22px;box-shadow:0 6px 20px rgba(56,189,248,.35)}
+.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:.3px}
+.brand small{display:block;color:var(--muted);font-size:.78rem}
+.nav-btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:.86rem;font-weight:600;transition:.18s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+.btn.success{background:rgba(34,197,94,.16);border-color:var(--green);color:#86efac}
+main{max-width:1220px;margin:0 auto;padding:22px 18px 60px}
+.tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.tab{padding:11px 18px;border-radius:12px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-weight:700;color:var(--muted);transition:.2s}
+.tab.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(168,85,247,.22));border-color:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;transition:.2s;position:relative;overflow:hidden}
+.card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.game-icon{font-size:2.3rem;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25)}
+.card h3{font-size:1.05rem}
+.card p{font-size:.84rem;color:var(--muted);line-height:1.55;flex:1}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:.72rem;padding:3px 8px;border-radius:999px;background:rgba(148,163,184,.14);color:#cbd5e1}
+.badge.ok{background:rgba(34,197,94,.16);color:#86efac}
+.badge.warn{background:rgba(245,158,11,.16);color:#fcd34d}
+.section{display:none}
+.section.active{display:block}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:18px}
+.dropzone{border:2px dashed var(--accent);border-radius:16px;padding:28px 18px;text-align:center;background:rgba(56,189,248,.06);cursor:pointer;transition:.2s}
+.dropzone.drag{background:rgba(56,189,248,.18);transform:scale(1.01)}
+.sys-pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.pill{padding:7px 13px;border-radius:999px;background:var(--card2);border:1px solid var(--border);cursor:pointer;font-size:.84rem;color:var(--muted);font-weight:600}
+.pill.active{background:var(--accent);color:#04101d;border-color:var(--accent)}
+.rom-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.rom-item{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rom-item .meta{min-width:0}
+.rom-item .name{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rom-item .sub{font-size:.76rem;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.94);z-index:100;display:none;flex-direction:column}
+.modal.open{display:flex}
+.modal-bar{padding:10px 16px;background:#0f172a;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-body{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#gameFrame{width:100%;height:100%;border:none;background:#000}
+#emuContainer{width:100%;height:100%;max-width:1100px;max-height:86vh}
+.status-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">🎮</div>
+    <div>
+      <h1>ArsinArcade — مرکز بازی RT-AC68U</h1>
+      <small>بازی‌های آفلاین HTML5 + شبیه‌ساز کنسول‌های کلاسیک (میکرو، سگا، SNES، GBA، PS1)</small>
+    </div>
+  </div>
+  <div class="nav-btns">
+    <a class="btn" id="hubLink" href="#">🏠 داشبورد روتر</a>
+    <a class="btn" id="shareLink" href="#">📁 آپلود رام (ArsinLocalShare)</a>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('html5',this)">⚡ بازی‌های آفلاین فوری (HTML5)</button>
+    <button class="tab" onclick="switchTab('retro',this)">🕹️ شبیه‌ساز کنسول کلاسیک (EmulatorJS)</button>
+  </div>
+
+  <!-- TAB 1: BUILT-IN HTML5 GAMES -->
+  <section id="tab-html5" class="section active">
+    <div class="grid" id="html5Grid"></div>
+  </section>
+
+  <!-- TAB 2: RETRO EMULATORJS -->
+  <section id="tab-retro" class="section">
+    <div class="panel">
+      <div class="status-row">
+        <div>
+          <h3 style="margin-bottom:4px">🕹️ اجرای بازی‌های کنسول کلاسیک مستقیم در مرورگر (WebAssembly)</h3>
+          <p style="font-size:.84rem;color:var(--muted)">
+            کل پردازش در مرورگر گوشی یا کامپیوتر شما انجام می‌شود (پشتیبانی کامل از دسته بلوتوث/USB، دکمه لمسی موبایل و Save/Load).
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="badge" id="usbBadge">USB: بررسی...</span>
+          <span class="badge" id="coreBadge">هسته آفلاین: بررسی...</span>
+          <button class="btn success" id="syncBtn" onclick="syncCores()">⬇️ دانلود هسته‌های آفلاین روی USB</button>
+        </div>
+      </div>
+      <div id="syncMsg" style="font-size:.82rem;color:#7dd3fc;margin-top:8px"></div>
+    </div>
+
+    <div class="panel">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('romInput').click()">
+        <div style="font-size:2.2rem;margin-bottom:8px">📀</div>
+        <h3>فایل رام بازی را اینجا بکشید و رها کنید (یا کلیک کنید)</h3>
+        <p style="font-size:.84rem;color:var(--muted);margin-top:6px">
+          پشتیبانی از: <code>.nes</code> (میکرو) • <code>.md / .gen / .smd</code> (سگا) • <code>.sfc / .smc</code> (SNES) • <code>.gba / .gb / .gbc</code> (گیم‌بوی) • <code>.bin / .iso / .chd / .pbp</code> (PS1) • <code>.z64 / .n64</code> (N64) • <code>.a26</code> (آتاری)
+        </p>
+        <input type="file" id="romInput" hidden accept=".nes,.sfc,.smc,.md,.gen,.smd,.gba,.gb,.gbc,.bin,.iso,.chd,.pbp,.cue,.z64,.n64,.v64,.a26,.zip">
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+        <label style="font-size:.85rem;color:var(--muted)">سیستم انتخابی برای فایل دستی (اگر .zip یا .bin باشد):</label>
+        <select id="manualCore" class="btn" style="padding:6px 10px">
+          <option value="auto">تشخیص خودکار از پسوند</option>
+          <option value="nes">NES (میکرو)</option>
+          <option value="segaMD">Sega Genesis / Mega Drive (سگا)</option>
+          <option value="snes">Super Nintendo (SNES)</option>
+          <option value="gba">Game Boy Advance (GBA)</option>
+          <option value="gb">Game Boy / Color (GB/GBC)</option>
+          <option value="psx">PlayStation 1 (PS1)</option>
+          <option value="n64">Nintendo 64 (N64)</option>
+          <option value="atari2600">Atari 2600 (آتاری)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="status-row">
+        <h3>📚 آرشیو رام‌های روی فلش USB روتر (<code>/mnt/usb/roms/</code>)</h3>
+        <button class="btn" onclick="loadUsbRoms()">🔄 بروزرسانی لیست</button>
+      </div>
+      <div class="sys-pills" id="sysPills"></div>
+      <div class="rom-list" id="romList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- GAME / EMULATOR PLAYER MODAL -->
+<div class="modal" id="playerModal">
+  <div class="modal-bar">
+    <strong id="playerTitle">در حال اجرا...</strong>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="toggleFs()">⛶ تمام‌صفحه</button>
+      <button class="btn" style="border-color:var(--red);color:#fca5a5" onclick="closePlayer()">✕ بستن</button>
+    </div>
+  </div>
+  <div class="modal-body" id="modalBody">
+    <iframe id="gameFrame" style="display:none"></iframe>
+    <div id="emuContainer" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+const host = location.hostname || '192.168.1.1';
+document.getElementById('hubLink').href = `http://${host}:8888/`;
+document.getElementById('shareLink').href = `http://${host}:8080/`;
+
+const HTML5_GAMES = [
+  {id:'snake', icon:'🐍', name:'Neon Snake', fa:'مار نئونی', desc:'بازی کلاسیک مار با سرعت تدریجی، رکورد محلی و کنترل لمسی/کیبورد.', tags:['آفلاین','لمسی + کیبورد']},
+  {id:'tetris', icon:'🧱', name:'Cyber Tetris', fa:'تتریس سایبری', desc:'چیدمان بلوک‌ها با پیش‌نمایش قطعه بعدی، سایه فرود و کنترل لمسی روان.', tags:['آفلاین','کلاسیک']},
+  {id:'space-invaders', icon:'👾', name:'Star Defender', fa:'مهاجمان فضایی', desc:'شوتر آرکید فضایی موج‌به‌موج با سنگر دفاعی و امتیازگیری.', tags:['آفلاین','اکشن']},
+  {id:'2048', icon:'🔢', name:'2048 Neon', fa:'پازل ۲۰۴۸', desc:'پازل عددی اعتیادآور با پشتیبانی کامل از کشیدن انگشت (Swipe) و Undo.', tags:['آفلاین','فکری']},
+  {id:'pong', icon:'🏓', name:'Turbo Pong', fa:'پونگ دونفره', desc:'حالت تک‌نفره مقابل هوش مصنوعی یا دونفره همزمان روی یک صفحه.', tags:['آفلاین','۱ و ۲ نفره']},
+  {id:'breakout', icon:'🧨', name:'Arkanoid Neon', fa:'آجرشکن نئونی', desc:'مراحل متنوع شکستن آجرها با فیزیک روان توپ و کنترل لمسی/ماوس.', tags:['آفلاین','آرکید']},
+  {id:'flappy', icon:'🐦', name:'Cyber Bird', fa:'پرنده سایبری', desc:'بازی سرعتی عبور از موانع با گرافیک نئونی و ثبت بهترین رکورد.', tags:['آفلاین','سرعتی']},
+  {id:'minesweeper', icon:'💣', name:'Minesweeper', fa:'مین‌روب تاکتیکی', desc:'سه سطح سختی (آسان، متوسط، سخت) همراه با دکمه پرچم برای موبایل.', tags:['آفلاین','فکری']}
+];
+
+const SYSTEMS = [
+  {key:'nes', ejs:'nes', label:'NES (میکرو)'},
+  {key:'sega', ejs:'segaMD', label:'Sega (سگا)'},
+  {key:'snes', ejs:'snes', label:'SNES'},
+  {key:'gba', ejs:'gba', label:'GBA'},
+  {key:'gb', ejs:'gb', label:'GB / GBC'},
+  {key:'psx', ejs:'psx', label:'PS1 (پلی‌استیشن ۱)'},
+  {key:'n64', ejs:'n64', label:'N64'},
+  {key:'atari2600', ejs:'atari2600', label:'Atari 2600'}
+];
+
+let romData = null;
+let activeSys = 'nes';
+let offlineCoresReady = false;
+
+function renderHtml5(){
+  const g = document.getElementById('html5Grid');
+  g.innerHTML = HTML5_GAMES.map(x => `
+    <div class="card">
+      <div class="game-icon">${x.icon}</div>
+      <h3>${x.fa} <span style="font-size:.82rem;color:var(--muted)">(${x.name})</span></h3>
+      <p>${x.desc}</p>
+      <div class="badges">${x.tags.map(t=>`<span class="badge ok">${t}</span>`).join('')}</div>
+      <button class="btn primary" style="justify-content:center;margin-top:6px" onclick="playHtml5('${x.id}','${x.fa}')">▶ شروع بازی</button>
+    </div>
+  `).join('');
+}
+
+function switchTab(id, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='retro' && !romData) loadUsbRoms();
+}
+
+function playHtml5(id, title){
+  const modal = document.getElementById('playerModal');
+  const frame = document.getElementById('gameFrame');
+  const emu = document.getElementById('emuContainer');
+  emu.style.display = 'none';
+  emu.innerHTML = '';
+  frame.style.display = 'block';
+  frame.src = `games/${id}.html`;
+  document.getElementById('playerTitle').textContent = title;
+  modal.classList.add('open');
+}
+
+function detectCoreFromExt(name){
+  const manual = document.getElementById('manualCore').value;
+  if(manual !== 'auto') return manual;
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const map = {
+    nes:'nes', sfc:'snes', smc:'snes', md:'segaMD', gen:'segaMD', smd:'segaMD',
+    gba:'gba', gb:'gb', gbc:'gb', z64:'n64', n64:'n64', v64:'n64',
+    a26:'atari2600', iso:'psx', chd:'psx', pbp:'psx', bin:'psx', cue:'psx'
+  };
+  return map[ext] || 'nes';
+}
+
+function launchEmulator(core, romUrl, title){
+  const modal = document.getElementById('playerModal');
+  const frame = document.getElementById('gameFrame');
+  const emu = document.getElementById('emuContainer');
+  frame.style.display = 'none';
+  frame.src = 'about:blank';
+  emu.style.display = 'block';
+
+  const dataPath = offlineCoresReady ? 'emulatorjs/data/' : 'https://cdn.emulatorjs.org/stable/data/';
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#game{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head>
+  <body><div id="game"></div><script>
+    window.EJS_player = '#game';
+    window.EJS_core = ${JSON.stringify(core)};
+    window.EJS_gameUrl = ${JSON.stringify(romUrl)};
+    window.EJS_pathtodata = ${JSON.stringify(dataPath)};
+    window.EJS_startOnLoaded = true;
+    window.EJS_color = '#38bdf8';
+  <\/script><script src="${dataPath}loader.js"><\/script></body></html>`;
+
+  const blob = new Blob([html], {type:'text/html'});
+  emu.innerHTML = '';
+  const ifr = document.createElement('iframe');
+  ifr.style.cssText = 'width:100%;height:100%;border:none;background:#000';
+  ifr.allow = 'gamepad; fullscreen; autoplay';
+  ifr.src = URL.createObjectURL(blob);
+  emu.appendChild(ifr);
+
+  document.getElementById('playerTitle').textContent = `🕹️ ${title} [${core.toUpperCase()}]`;
+  modal.classList.add('open');
+}
+
+function closePlayer(){
+  const modal = document.getElementById('playerModal');
+  document.getElementById('gameFrame').src = 'about:blank';
+  document.getElementById('emuContainer').innerHTML = '';
+  modal.classList.remove('open');
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+
+function toggleFs(){
+  const el = document.getElementById('modalBody');
+  if(!document.fullscreenElement) el.requestFullscreen?.().catch(()=>{});
+  else document.exitFullscreen?.().catch(()=>{});
+}
+
+async function loadUsbRoms(){
+  try{
+    const r = await fetch('cgi-bin/roms.sh', {cache:'no-store'});
+    romData = await r.json();
+    offlineCoresReady = !!romData.offline_cores;
+    const usbB = document.getElementById('usbBadge');
+    usbB.textContent = romData.usb_mounted ? 'USB: متصل ✅' : 'USB: متصل نیست ⚠️';
+    usbB.className = 'badge ' + (romData.usb_mounted ? 'ok' : 'warn');
+    const coreB = document.getElementById('coreBadge');
+    coreB.textContent = offlineCoresReady ? 'هسته آفلاین: آماده روی USB ✅' : 'حالت آنلاین CDN (قابل دانلود روی USB)';
+    coreB.className = 'badge ' + (offlineCoresReady ? 'ok' : 'warn');
+    renderSystems();
+  }catch(e){
+    document.getElementById('romList').innerHTML = '<div style="color:var(--muted);font-size:.86rem">خطا در خواندن لیست رام‌ها (اگر پیش‌نمایش محلی است، از کشیدن فایل دستی استفاده کنید).</div>';
+  }
+}
+
+function renderSystems(){
+  const pills = document.getElementById('sysPills');
+  pills.innerHTML = SYSTEMS.map(s => {
+    const cnt = (romData && romData.systems && romData.systems[s.key]) ? romData.systems[s.key].length : 0;
+    return `<button class="pill ${s.key===activeSys?'active':''}" onclick="activeSys='${s.key}';renderSystems()">${s.label} (${cnt})</button>`;
+  }).join('');
+
+  const list = document.getElementById('romList');
+  const sysObj = SYSTEMS.find(s=>s.key===activeSys);
+  const files = (romData && romData.systems && romData.systems[activeSys]) || [];
+  if(!files.length){
+    list.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-size:.86rem;padding:12px">
+      هنوز رامی در پوشه <code>/mnt/usb/roms/${activeSys}/</code> وجود ندارد.<br>
+      از طریق <b>ArsinLocalShare</b> یا شبکه <b>Samba</b> فایل‌های بازی را در پوشه <code>roms/${activeSys}</code> بریزید یا بالا فایل را مستقیماً بکشید و اجرا کنید!
+    </div>`;
+    return;
+  }
+  list.innerHTML = files.map(f => {
+    const absUrl = new URL(f.url, location.href).href;
+    const mb = (f.size / (1024*1024)).toFixed(2);
+    return `<div class="rom-item">
+      <div class="meta"><div class="name" title="${f.name}">${f.name}</div><div class="sub">${mb} MB</div></div>
+      <button class="btn primary" onclick="launchEmulator('${sysObj.ejs}','${absUrl}','${f.name.replace(/'/g,"\\'")}')">▶ اجرا</button>
+    </div>`;
+  }).join('');
+}
+
+async function syncCores(){
+  const msg = document.getElementById('syncMsg');
+  msg.textContent = 'در حال ارسال درخواست دانلود هسته‌های آفلاین EmulatorJS...';
+  try{
+    const r = await fetch('cgi-bin/roms.sh?action=sync_cores');
+    const j = await r.json();
+    msg.textContent = j.message || 'شروع شد.';
+    if(j.ok){
+      const timer = setInterval(async ()=>{
+        const sr = await fetch('cgi-bin/roms.sh?action=sync_status');
+        const sj = await sr.json();
+        msg.textContent = sj.running ? ('⏳ ' + (sj.log || 'در حال دانلود...')) : (sj.offline_ready ? '✅ هسته‌های آفلاین EmulatorJS با موفقیت روی USB ذخیره شدند!' : ('⚠️ ' + sj.log));
+        if(!sj.running){ clearInterval(timer); loadUsbRoms(); }
+      }, 4000);
+    }
+  }catch(e){ msg.textContent = 'خطا در ارتباط با روتر.'; }
+}
+
+// Drag & drop + file picker local ROM execution
+const dz = document.getElementById('dropzone');
+const fi = document.getElementById('romInput');
+function handleRomFile(file){
+  if(!file) return;
+  const core = detectCoreFromExt(file.name);
+  const blobUrl = URL.createObjectURL(file);
+  launchEmulator(core, blobUrl, file.name);
+}
+fi.addEventListener('change', e => handleRomFile(e.target.files[0]));
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleRomFile(e.dataTransfer.files[0]); });
+
+renderHtml5();
+</script>
+</body>
+</html>

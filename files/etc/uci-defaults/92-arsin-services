@@ -1,0 +1,97 @@
+#!/bin/sh
+# RT-AC68U_CuRom — LAN File Sharing (ArsinLocalShare, Samba4, FTP, MiniDLNA) & Power Services
+
+# 1. Samba4 (SMB2/SMB3 for Windows, macOS, Android, Smart TV)
+if [ -f /etc/config/samba4 ]; then
+	uci set samba4.@samba[0].name='RT-AC68U-Arsin'
+	uci set samba4.@samba[0].workgroup='WORKGROUP'
+	uci set samba4.@samba[0].description='ASUS RT-AC68U CuRom NAS'
+	uci set samba4.@samba[0].charset='UTF-8'
+	uci set samba4.@samba[0].enable_extra_tuning='1'
+	uci set samba4.@samba[0].allow_legacy_protocols='0'
+
+	uci -q delete samba4.usb_share
+	uci set samba4.usb_share=sambashare
+	uci set samba4.usb_share.name='USB'
+	uci set samba4.usb_share.path='/mnt/usb'
+	uci set samba4.usb_share.read_only='no'
+	uci set samba4.usb_share.guest_ok='yes'
+	uci set samba4.usb_share.create_mask='0666'
+	uci set samba4.usb_share.dir_mask='0777'
+
+	uci -q delete samba4.router_share
+	uci set samba4.router_share=sambashare
+	uci set samba4.router_share.name='RouterShare'
+	uci set samba4.router_share.path='/srv/share'
+	uci set samba4.router_share.read_only='no'
+	uci set samba4.router_share.guest_ok='yes'
+	uci set samba4.router_share.create_mask='0666'
+	uci set samba4.router_share.dir_mask='0777'
+
+	uci commit samba4
+	/etc/init.d/samba4 enable 2>/dev/null || true
+fi
+
+# 2. MiniDLNA (Smart TV / PlayStation / Xbox media streaming)
+if [ -f /etc/config/minidlna ]; then
+	uci set minidlna.config.enabled='1'
+	uci set minidlna.config.friendly_name='RT-AC68U Media Server'
+	uci set minidlna.config.inotify='1'
+	uci set minidlna.config.db_dir='/tmp/minidlna'
+	uci -q delete minidlna.config.media_dir
+	uci add_list minidlna.config.media_dir='/mnt/usb/shared'
+	uci add_list minidlna.config.media_dir='/mnt/usb/downloads'
+	uci add_list minidlna.config.media_dir='/srv/share'
+	uci commit minidlna
+	/etc/init.d/minidlna enable 2>/dev/null || true
+fi
+
+# 3. Aria2 Download Manager (works with AriaNg at http://192.168.1.1/ariang)
+if [ -f /etc/config/aria2 ]; then
+	uci set aria2.main.enabled='1'
+	uci set aria2.main.user='root'
+	uci set aria2.main.dir='/mnt/usb/downloads'
+	uci set aria2.main.rpc_listen_all='true'
+	uci set aria2.main.rpc_allow_origin_all='true'
+	uci set aria2.main.rpc_listen_port='6800'
+	uci set aria2.main.rpc_auth_method='none'
+	uci set aria2.main.file_allocation='none'
+	uci set aria2.main.max_concurrent_downloads='3'
+	uci set aria2.main.split='4'
+	uci set aria2.main.bt_enable_lpd='true'
+	uci commit aria2
+	/etc/init.d/aria2 enable 2>/dev/null || true
+fi
+
+# 4. Web Terminal (ttyd on port 7681)
+if [ -f /etc/config/ttyd ]; then
+	uci set ttyd.@ttyd[0].interface='@lan'
+	uci set ttyd.@ttyd[0].port='7681'
+	uci set ttyd.@ttyd[0].command='/bin/login'
+	uci commit ttyd
+	/etc/init.d/ttyd enable 2>/dev/null || true
+fi
+
+# 5. AdBlock (lightweight network-wide ad blocking)
+if [ -f /etc/config/adblock ]; then
+	uci set adblock.global.adb_enabled='1'
+	uci set adblock.global.adb_dns='dnsmasq'
+	uci commit adblock
+fi
+
+# 6. vsftpd (FTP server)
+[ -x /etc/init.d/vsftpd ] && /etc/init.d/vsftpd enable 2>/dev/null || true
+
+# 7. ArsinLocalShare Router Edition (port 8080)
+[ -x /etc/init.d/arsinlocalshare ] && /etc/init.d/arsinlocalshare enable 2>/dev/null || true
+
+# 8. Enable block-mount fstab auto-mount
+if [ -f /etc/config/fstab ]; then
+	uci set fstab.@global[0].anon_mount='1'
+	uci set fstab.@global[0].anon_swap='1'
+	uci set fstab.@global[0].auto_mount='1'
+	uci set fstab.@global[0].auto_swap='1'
+	uci commit fstab
+fi
+
+exit 0

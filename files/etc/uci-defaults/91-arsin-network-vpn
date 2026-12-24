@@ -1,0 +1,31 @@
+#!/bin/sh
+# RT-AC68U_CuRom — VPN & PassWall2 Iran Smart Split-Routing Baseline
+
+# Configure PassWall2 safe baseline defaults (kept disabled until user adds a V2Ray/Xray/sing-box node)
+if [ -f /etc/config/passwall2 ]; then
+	uci set passwall2.@global[0].enabled='0'
+	uci set passwall2.@global[0].direct_dns_protocol='auto'
+	uci set passwall2.@global[0].remote_dns_protocol='doh'
+	uci set passwall2.@global[0].remote_dns_doh='https://1.1.1.1/dns-query'
+	uci set passwall2.@global[0].remote_dns_query_strategy='UseIPv4'
+	uci set passwall2.@global[0].write_ipset_direct='1'
+
+	# Add an Iran Direct shunt rule if PassWall2 supports shunt rules
+	if ! uci -q get passwall2.IranDirect >/dev/null 2>&1; then
+		uci set passwall2.IranDirect=shunt_rules
+		uci set passwall2.IranDirect.remarks='Iran Direct (سایت‌های ایرانی مستقیم)'
+		uci set passwall2.IranDirect.domain_list='geosite:ir
+regexp:.*\.ir$'
+		uci set passwall2.IranDirect.ip_list='geoip:ir
+geoip:private'
+	fi
+
+	uci commit passwall2
+fi
+
+# Enable hardware/software flow offloading on firewall for fast LAN/WAN throughput
+uci set firewall.@defaults[0].flow_offloading='1'
+uci set firewall.@defaults[0].flow_offloading_hw='0'
+uci commit firewall
+
+exit 0

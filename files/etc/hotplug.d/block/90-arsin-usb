@@ -1,0 +1,75 @@
+#!/bin/sh
+# RT-AC68U_CuRom — Plug-and-Play USB Storage Auto-Mount & Folder Initializer
+# Automatically mounts the first USB partition (ext4/ntfs3/exfat/vfat) to /mnt/usb
+
+[ "$DEVTYPE" = "partition" ] || exit 0
+case "$DEVNAME" in
+	sd[a-z][0-9]*) ;;
+	*) exit 0 ;;
+esac
+
+DEV="/dev/$DEVNAME"
+MOUNT_POINT="/mnt/usb"
+
+if [ "$ACTION" = "add" ]; then
+	mkdir -p "$MOUNT_POINT"
+	if ! mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
+		FSTYPE=$(blkid -s TYPE -o value "$DEV" 2>/dev/null)
+		case "$FSTYPE" in
+			ntfs)
+				mount -t ntfs3 -o rw,noatime,iocharset=utf8 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
+				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+				;;
+			exfat)
+				mount -t exfat -o rw,noatime,iocharset=utf8 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
+				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+				;;
+			vfat)
+				mount -t vfat -o rw,noatime,utf8=1,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null
+				;;
+			*)
+				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+				;;
+		esac
+	fi
+
+	if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
+		mkdir -p \
+			"$MOUNT_POINT/shared" \
+			"$MOUNT_POINT/downloads" \
+			"$MOUNT_POINT/guest" \
+			"$MOUNT_POINT/guest_temp" \
+			"$MOUNT_POINT/roms/nes" \
+			"$MOUNT_POINT/roms/snes" \
+			"$MOUNT_POINT/roms/sega" \
+			"$MOUNT_POINT/roms/gba" \
+			"$MOUNT_POINT/roms/gb" \
+			"$MOUNT_POINT/roms/psx" \
+			"$MOUNT_POINT/roms/n64" \
+			"$MOUNT_POINT/roms/atari2600" \
+			"$MOUNT_POINT/arcade/emulatorjs"
+
+		chmod -R 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" 2>/dev/null || true
+
+		ln -sfn "$MOUNT_POINT/roms" /www/arcade/usb-roms
+		ln -sfn "$MOUNT_POINT/arcade/emulatorjs" /www/arcade/emulatorjs
+
+		# Activate optional USB swapfile if created by `arsin-ctl create-swap`
+		if [ -f "$MOUNT_POINT/swapfile" ]; then
+			swapon "$MOUNT_POINT/swapfile" 2>/dev/null || true
+		fi
+
+		logger -t arsin-usb "Mounted $DEV ($FSTYPE) on $MOUNT_POINT and initialized CuRom folders"
+		/etc/init.d/samba4 reload 2>/dev/null || true
+		/etc/init.d/minidlna restart 2>/dev/null || true
+		/etc/init.d/aria2 restart 2>/dev/null || true
+	fi
+elif [ "$ACTION" = "remove" ]; then
+	if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
+		if [ -f "$MOUNT_POINT/swapfile" ]; then
+			swapoff "$MOUNT_POINT/swapfile" 2>/dev/null || true
+		fi
+		umount -l "$MOUNT_POINT" 2>/dev/null || true
+		logger -t arsin-usb "Unmounted $MOUNT_POINT after $DEV removal"
+	fi
+fi

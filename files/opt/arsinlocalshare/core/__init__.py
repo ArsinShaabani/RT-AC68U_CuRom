@@ -1,0 +1,1 @@
+"""LanShare Pro - Core Package."""

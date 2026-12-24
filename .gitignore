@@ -1,0 +1,12 @@
+build/
+dist/
+release/
+*.trx
+*.tar.zst
+*.tar.xz
+*.ipk
+*.zip
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

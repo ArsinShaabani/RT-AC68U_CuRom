@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minesweeper</title>
+<style>body{margin:0;background:#090d1a;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px;padding:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+button,select{padding:7px 12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;cursor:pointer;font-weight:700}
+button.on{background:#f59e0b;color:#04101d;border-color:#f59e0b}
+.grid{display:grid;gap:4px;background:#11182c;padding:10px;border-radius:14px;border:2px solid #38bdf8}
+.cell{width:34px;height:34px;border-radius:7px;background:#1e293b;display:grid;place-items:center;font-weight:800;cursor:pointer;user-select:none}
+.cell.open{background:#0f172a;border:1px solid #1e293b}
+.cell.mine{background:#dc2626}
+</style></head><body>
+<div class="bar">
+  <select id="lvl" onchange="init()"><option value="9,9,10">آسان (9×9)</option><option value="12,12,22">متوسط (12×12)</option><option value="14,14,35">سخت (14×14)</option></select>
+  <button id="fbtn" onclick="flagMode=!flagMode;this.classList.toggle('on',flagMode)">🚩 حالت پرچم</button>
+  <span>مین باقی‌مانده: <b id="rem">10</b></span>
+  <button onclick="init()">جدید</button>
+</div>
+<div id="msg" style="font-weight:700;color:#7dd3fc"></div>
+<div class="grid" id="g"></div>
+<script>
+let R,C,M,board,over,flagMode=false,first=true;
+const NC=['','#38bdf8','#22c55e','#f43f5e','#a855f7','#f59e0b','#14b8a6','#e2e8f0','#94a3b8'];
+function init(){
+  [R,C,M]=document.getElementById('lvl').value.split(',').map(Number);
+  over=false;first=true;document.getElementById('msg').textContent='';document.getElementById('rem').textContent=M;
+  board=Array.from({length:R},()=>Array.from({length:C},()=>({m:0,o:0,f:0,n:0})));
+  render();
+}
+function place(sr,sc){
+  let p=0;while(p<M){const r=Math.floor(Math.random()*R),c=Math.floor(Math.random()*C);if(!board[r][c].m&&!(r===sr&&c===sc)){board[r][c].m=1;p++}}
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){let n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(board[r+dr]?.[c+dc]?.m)n++;board[r][c].n=n}
+}
+function openCell(r,c){
+  const cell=board[r][c];if(over||cell.o||cell.f)return;
+  if(first){first=false;place(r,c)}
+  cell.o=1;
+  if(cell.m){over=true;board.flat().forEach(x=>{if(x.m)x.o=1});document.getElementById('msg').textContent='💥 انفجار! باختید.';render();return}
+  if(cell.n===0)for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if(board[r+dr]?.[c+dc])openCell(r+dr,c+dc);
+  if(board.flat().filter(x=>!x.m&&!x.o).length===0){over=true;document.getElementById('msg').textContent='🏆 تبریک! برنده شدید!'}
+  render();
+}
+function toggleFlag(r,c){const cell=board[r][c];if(over||cell.o)return;cell.f=!cell.f;document.getElementById('rem').textContent=M-board.flat().filter(x=>x.f).length;render()}
+function render(){
+  const g=document.getElementById('g');g.style.gridTemplateColumns=`repeat(${C},34px)`;g.innerHTML='';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    const cell=board[r][c],d=document.createElement('div');
+    d.className='cell'+(cell.o?' open':'')+(cell.o&&cell.m?' mine':'');
+    if(cell.o){d.textContent=cell.m?'💣':(cell.n||'');if(cell.n)d.style.color=NC[cell.n]}else if(cell.f)d.textContent='🚩';
+    d.onclick=()=>flagMode?toggleFlag(r,c):openCell(r,c);
+    d.oncontextmenu=e=>{e.preventDefault();toggleFlag(r,c)};
+    g.appendChild(d);
+  }
+}
+init();
+</script></body></html>

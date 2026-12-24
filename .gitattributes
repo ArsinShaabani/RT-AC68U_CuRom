@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.conf text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+files/etc/** text eol=lf
+files/usr/bin/** text eol=lf
+*.png binary
+*.ico binary
+*.trx binary

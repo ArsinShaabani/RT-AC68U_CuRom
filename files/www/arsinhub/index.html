@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArsinHub — مرکز کنترل هوشمند ASUS RT-AC68U</title>
+<style>
+:root{
+  --bg:#070b16;--card:#10172a;--card2:#16203b;--border:#243255;
+  --accent:#38bdf8;--accent2:#8b5cf6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#f1f5f9;--muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at 80% 0%,#1e1b4b 0%,var(--bg) 50%);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:26px;box-shadow:0 8px 26px rgba(56,189,248,.3)}
+.brand h1{font-size:1.3rem;font-weight:800}
+.brand small{color:var(--muted);font-size:.82rem}
+.pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:rgba(148,163,184,.14);color:#cbd5e1;display:inline-flex;align-items:center;gap:6px}
+.pill.ok{background:rgba(34,197,94,.16);color:#86efac}
+.pill.warn{background:rgba(245,158,11,.16);color:#fcd34d}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:15px 16px}
+.stat .lbl{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.stat .val{font-size:1.25rem;font-weight:800}
+.stat .sub{font-size:.75rem;color:var(--muted);margin-top:4px}
+.bar{height:6px;border-radius:999px;background:#1e293b;margin-top:8px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:.4s}
+h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:15px}
+.app{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;transition:.2s}
+.app:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.app-head{display:flex;align-items:center;justify-content:space-between}
+.app-ico{font-size:1.9rem;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.24)}
+.app h3{font-size:1rem;font-weight:800}
+.app p{font-size:.82rem;color:var(--muted);line-height:1.55;flex:1}
+.app .url{font-size:.75rem;color:#7dd3fc;font-family:monospace;direction:ltr;text-align:left;background:rgba(15,23,42,.6);padding:5px 8px;border-radius:8px}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.svc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#475569;flex-shrink:0}
+.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+.proto-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.proto{background:var(--card2);border-radius:12px;padding:12px}
+.proto b{display:block;font-size:.86rem;margin-bottom:4px}
+.proto code{display:block;direction:ltr;text-align:left;font-size:.8rem;color:#7dd3fc;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">⚡</div>
+      <div>
+        <h1>ArsinHub — ASUS RT-AC68U CuRom</h1>
+        <small id="metaLine">OpenWrt 24.10.8 • VPN + ArsinLocalShare + ArsinArcade + NAS</small>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="vpnPill">🔒 VPN: بررسی...</span>
+      <span class="pill" id="usbPill">💾 USB: بررسی...</span>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="lbl">⚡ بار پردازنده (CPU Load)</div><div class="val" id="cpuVal">--</div><div class="sub">Dual-Core ARM Cortex-A9</div></div>
+    <div class="stat"><div class="lbl">🧠 حافظه رم (RAM)</div><div class="val" id="ramVal">--</div><div class="bar"><i id="ramBar" style="width:0%"></i></div><div class="sub" id="swapSub">ZRAM Swap: --</div></div>
+    <div class="stat"><div class="lbl">💾 حافظه USB متصل</div><div class="val" id="usbVal">--</div><div class="bar"><i id="usbBar" style="width:0%"></i></div><div class="sub" id="usbSub">/mnt/usb</div></div>
+    <div class="stat"><div class="lbl">📶 دستگاه‌های متصل (DHCP)</div><div class="val" id="cliVal">--</div><div class="sub" id="upSub">Uptime: --</div></div>
+  </section>
+
+  <h2>🚀 سرویس‌ها و پنل‌های اصلی</h2>
+  <section class="apps" id="appsGrid"></section>
+
+  <h2>📡 وضعیت زنده سرویس‌های پس‌زمینه</h2>
+  <section class="svc-grid" id="svcGrid"></section>
+
+  <h2>🔗 آدرس اتصال سریع پروتکل‌های اشتراک شبکه محلی (LAN)</h2>
+  <section class="proto-box" id="protoBox"></section>
+</div>
+
+<script>
+const H = location.hostname || '192.168.1.1';
+
+const APPS = [
+  {ico:'🛡️', name:'PassWall2 (V2Ray / Xray / sing-box)', desc:'تنظیم کانفیگ‌های VLESS، VMess، Reality، Trojan، Hysteria2 و تفکیک هوشمند سایت‌های ایرانی/خارجی برای کل شبکه.', url:`http://${H}/cgi-bin/luci/admin/services/passwall2`, tag:'VPN'},
+  {ico:'📁', name:'ArsinLocalShare (ابر خصوصی)', desc:'اشتراک فایل چندپوشه‌ای، حالت مهمان، استریم ویدئو با زیرنویس فارسی، لینک VLC، نسخه رترو ویندوز ۷ و PWA موبایل.', url:`http://${H}:8080/`, tag:'Cloud'},
+  {ico:'🎮', name:'ArsinArcade (مرکز بازی و کنسول)', desc:'۸ بازی آفلاین فوری HTML5 + شبیه‌ساز کنسول‌های کلاسیک (میکرو، سگا، SNES، GBA، PS1، N64) مستقیم در مرورگر.', url:`http://${H}:8090/`, tag:'Games'},
+  {ico:'⚙️', name:'پنل مدیریت OpenWrt (LuCI + Argon)', desc:'تنظیمات کامل شبکه، فایروال، WireGuard، OpenVPN، Samba4، MiniDLNA، AdBlock، SQM و دیسک‌های USB.', url:`http://${H}/cgi-bin/luci`, tag:'Admin'},
+  {ico:'⬇️', name:'AriaNg (دانلود منیجر شبانه)', desc:'دانلود لینک مستقیم و تورنت مستقیماً روی فلش USB روتر بدون نیاز به روشن بودن کامپیوتر.', url:`http://${H}/ariang/`, tag:'Download'},
+  {ico:'💻', name:'ترمینال تحت وب (ttyd SSH)', desc:'دسترسی مستقیم به خط فرمان روتر و ابزار مدیریتی arsin-ctl بدون نیاز به نصب PuTTY.', url:`http://${H}:7681/`, tag:'Shell'},
+  {ico:'🔐', name:'WireGuard & OpenVPN', desc:'مدیریت تونل‌های پرسرعت WireGuard و فایل‌های .ovpn برای دسترسی از راه دور یا فیلترشکن.', url:`http://${H}/cgi-bin/luci/admin/services/openvpn`, tag:'VPN'},
+  {ico:'🚫', name:'AdBlock & مانیتور ترافیک + WoL', desc:'مسدودسازی تبلیغات برای کل خانه، مشاهده مصرف اینترنت هر دستگاه و روشن کردن کامپیوتر از راه دور.', url:`http://${H}/cgi-bin/luci/admin/services/adblock`, tag:'Tools'}
+];
+
+document.getElementById('appsGrid').innerHTML = APPS.map(a=>`
+  <a class="app" href="${a.url}" target="_blank" rel="noopener">
+    <div class="app-head"><div class="app-ico">${a.ico}</div><span class="pill">${a.tag}</span></div>
+    <h3>${a.name}</h3>
+    <p>${a.desc}</p>
+    <div class="url">${a.url}</div>
+  </a>
+`).join('');
+
+document.getElementById('protoBox').innerHTML = `
+  <div class="proto"><b>🪟 اشتراک فایل ویندوز (SMB / Samba4)</b><code>\\\\${H}\\USB</code></div>
+  <div class="proto"><b>📂 سرور FTP محلی (vsftpd)</b><code>ftp://${H}:21</code></div>
+  <div class="proto"><b>🔒 انتقال امن SFTP (WinSCP / FileZilla)</b><code>sftp://root@${H}:22</code></div>
+  <div class="proto"><b>📺 استریم تلویزیون هوشمند (DLNA)</b><code>RT-AC68U Media Server (خودکار)</code></div>
+  <div class="proto"><b>🌐 دامنه‌های محلی سریع (.lan)</b><code>arsin.lan • share.lan • arcade.lan • router.lan</code></div>
+`;
+
+function fmtUp(s){
+  const d=Math.floor(s/86400), h=Math.floor((s%86400)/3600), m=Math.floor((s%3600)/60);
+  return (d?d+'d ':'')+h+'h '+m+'m';
+}
+
+async function poll(){
+  try{
+    const r = await fetch('cgi-bin/status.sh', {cache:'no-store'});
+    const d = await r.json();
+    document.getElementById('metaLine').textContent = `${d.model} • OpenWrt ${d.openwrt} • CuRom v${d.curom_version} • ${d.lan_ip}`;
+    document.getElementById('cpuVal').textContent = d.load;
+    const ramPct = Math.round((d.mem_used_kb / Math.max(1,d.mem_total_kb))*100);
+    document.getElementById('ramVal').textContent = `${(d.mem_used_kb/1024).toFixed(0)} / ${(d.mem_total_kb/1024).toFixed(0)} MB (${ramPct}%)`;
+    document.getElementById('ramBar').style.width = ramPct + '%';
+    document.getElementById('swapSub').textContent = `ZRAM Swap: ${(d.swap_used_kb/1024).toFixed(0)} / ${(d.swap_total_kb/1024).toFixed(0)} MB`;
+    document.getElementById('cliVal').textContent = d.clients + ' دستگاه';
+    document.getElementById('upSub').textContent = 'Uptime: ' + fmtUp(d.uptime_sec);
+
+    const usbP = document.getElementById('usbPill');
+    if(d.usb.mounted){
+      const pct = Math.round((d.usb.used_kb/Math.max(1,d.usb.total_kb))*100);
+      document.getElementById('usbVal').textContent = `${(d.usb.avail_kb/1048576).toFixed(1)} GB آزاد`;
+      document.getElementById('usbBar').style.width = pct + '%';
+      document.getElementById('usbSub').textContent = `کل: ${(d.usb.total_kb/1048576).toFixed(1)} GB (${pct}% پر)`;
+      usbP.textContent = '💾 USB: متصل ✅'; usbP.className = 'pill ok';
+    }else{
+      document.getElementById('usbVal').textContent = 'متصل نیست';
+      document.getElementById('usbBar').style.width = '0%';
+      document.getElementById('usbSub').textContent = 'فلش را به پورت USB 3.0 وصل کنید';
+      usbP.textContent = '💾 USB: بدون فلش'; usbP.className = 'pill warn';
+    }
+
+    const vpnActive = d.vpn.xray_running || d.vpn.singbox_running || d.vpn.wireguard_up || d.vpn.openvpn_running;
+    const vpnP = document.getElementById('vpnPill');
+    vpnP.textContent = vpnActive ? '🛡️ VPN: متصل و فعال ✅' : '🛡️ VPN: آماده تنظیم (غیرفعال)';
+    vpnP.className = 'pill ' + (vpnActive ? 'ok' : 'warn');
+
+    const svcs = [
+      ['PassWall2 / Xray', d.vpn.xray_running || d.vpn.singbox_running],
+      ['WireGuard', d.vpn.wireguard_up],
+      ['OpenVPN', d.vpn.openvpn_running],
+      ['ArsinLocalShare (:8080)', d.services.arsinlocalshare],
+      ['Samba4 (SMB)', d.services.samba4],
+      ['vsftpd (FTP)', d.services.vsftpd],
+      ['MiniDLNA (TV Stream)', d.services.minidlna],
+      ['Aria2 Downloader', d.services.aria2],
+      ['Web Terminal (ttyd)', d.services.ttyd],
+      ['AdBlock DNS', d.services.adblock]
+    ];
+    document.getElementById('svcGrid').innerHTML = svcs.map(([n,on])=>`
+      <div class="svc"><span>${n}</span><span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:${on?'#86efac':'#94a3b8'}"><i class="dot ${on?'on':''}"></i>${on?'فعال':'آماده'}</span></div>
+    `).join('');
+  }catch(e){}
+}
+poll();
+setInterval(poll, 5000);
+</script>
+</body>
+</html>

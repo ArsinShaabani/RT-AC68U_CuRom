@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Cyber Bird</title>
+<style>body{margin:0;background:#070b17;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;touch-action:none}
+.hud{display:flex;gap:16px;font-weight:700}
+canvas{background:linear-gradient(#0c1b3a,#090d1a);border:2px solid #38bdf8;border-radius:14px;max-width:94vw}
+</style></head><body>
+<div class="hud"><span>امتیاز: <b id="sc">0</b></span><span>رکورد: <b id="hi">0</b></span></div>
+<canvas id="c" width="380" height="500"></canvas>
+<p style="font-size:.82rem;color:#94a3b8">کلیک، لمس صفحه یا کلید Space برای پرش</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let by,vy,pipes,sc,hi=+localStorage.getItem('arsin_flappy_hi')||0,dead=false,frame=0;
+document.getElementById('hi').textContent=hi;
+function reset(){by=220;vy=0;pipes=[];sc=0;dead=false;frame=0;document.getElementById('sc').textContent=0}
+function flap(){if(dead){reset();return}vy=-7.2}
+function loop(){
+  if(!dead){
+    frame++;vy+=0.38;by+=vy;
+    if(frame%85===0){const top=60+Math.random()*220;pipes.push({x:400,top,gap:132,passed:false})}
+    pipes.forEach(p=>{p.x-=2.8;if(!p.passed&&p.x+48<90){p.passed=true;sc++;document.getElementById('sc').textContent=sc;if(sc>hi){hi=sc;localStorage.setItem('arsin_flappy_hi',hi);document.getElementById('hi').textContent=hi}}if(90+13>p.x&&90-13<p.x+48&&(by-13<p.top||by+13>p.top+p.gap))dead=true});
+    pipes=pipes.filter(p=>p.x>-60);
+    if(by<12||by>488)dead=true;
+  }
+  x.clearRect(0,0,380,500);
+  x.fillStyle='#22c55e';pipes.forEach(p=>{x.fillRect(p.x,0,48,p.top);x.fillRect(p.x,p.top+p.gap,48,500)});
+  x.fillStyle='#facc15';x.beginPath();x.arc(90,by,14,0,Math.PI*2);x.fill();
+  x.fillStyle='#090d1a';x.beginPath();x.arc(96,by-4,3,0,Math.PI*2);x.fill();
+  if(dead){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,380,500);x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';x.fillText('باختید! کلیک برای شروع مجدد',190,250)}
+  requestAnimationFrame(loop);
+}
+c.addEventListener('pointerdown',flap);
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();flap()}});
+reset();requestAnimationFrame(loop);
+</script></body></html>

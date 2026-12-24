@@ -1,0 +1,95 @@
+#!/bin/sh
+# arsin-ctl — All-in-one CLI utility for ASUS RT-AC68U CuRom
+
+set -e
+
+usage() {
+	cat <<EOF
+RT-AC68U_CuRom Control Utility (arsin-ctl)
+Usage:
+  arsin-ctl status             Show CPU, RAM, ZRAM, USB, VPN & service status
+  arsin-ctl usb                Show mounted USB storage & folder layout
+  arsin-ctl create-swap [MB]   Create a persistent USB swapfile (default: 512 MB)
+  arsin-ctl sync-cores         Download EmulatorJS cores to /mnt/usb for 100% offline play
+  arsin-ctl restart            Restart ArsinLocalShare, uhttpd, Samba4, FTP, MiniDLNA, Aria2
+EOF
+}
+
+cmd_status() {
+	echo "=== ASUS RT-AC68U CuRom Status ==="
+	echo "Hostname : $(hostname)"
+	echo "Uptime   : $(uptime)"
+	free -m
+	echo "--- USB Mount ---"
+	if mountpoint -q /mnt/usb 2>/dev/null; then
+		df -h /mnt/usb
+	else
+		echo "USB not mounted at /mnt/usb"
+	fi
+	echo "--- Services ---"
+	for p in arsinlocalshare_daemon.py uhttpd smbd vsftpd minidlnad aria2c ttyd xray sing-box openvpn; do
+		if pgrep -f "$p" >/dev/null 2>&1; then
+			printf "  [RUNNING] %s\n" "$p"
+		else
+			printf "  [STOPPED] %s\n" "$p"
+		fi
+	done
+}
+
+cmd_create_swap() {
+	MB="${1:-512}"
+	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+		echo "ERROR: Please plug in a USB drive mounted at /mnt/usb first."
+		exit 1
+	fi
+	SWAP="/mnt/usb/swapfile"
+	echo "Creating ${MB}MB swapfile at $SWAP..."
+	swapoff "$SWAP" 2>/dev/null || true
+	dd if=/dev/zero of="$SWAP" bs=1M count="$MB" status=progress
+	chmod 600 "$SWAP"
+	mkswap "$SWAP"
+	swapon "$SWAP"
+	echo "Done! Active swap:"
+	free -m
+}
+
+cmd_sync_cores() {
+	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+		echo "ERROR: USB drive is not mounted at /mnt/usb."
+		exit 1
+	fi
+	mkdir -p /mnt/usb/arcade/emulatorjs
+	cd /tmp
+	echo "Downloading EmulatorJS offline package..."
+	curl -fsSL -o ejs.zip "https://cdn.emulatorjs.org/releases/4.2.3.zip" || \
+		curl -fsSL -o ejs.zip "https://github.com/EmulatorJS/EmulatorJS/archive/refs/heads/main.zip"
+	rm -rf /tmp/ejs_extract && mkdir -p /tmp/ejs_extract
+	unzip -oq ejs.zip -d /tmp/ejs_extract
+	rm -f ejs.zip
+	SUBDIR=$(find /tmp/ejs_extract -maxdepth 2 -type d -name "data" | head -n 1)
+	if [ -n "$SUBDIR" ]; then
+		cp -rf "$SUBDIR" /mnt/usb/arcade/emulatorjs/
+		ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
+		echo "SUCCESS: Offline EmulatorJS cores ready at /mnt/usb/arcade/emulatorjs/data"
+	else
+		echo "ERROR: Could not locate EmulatorJS data folder."
+		exit 1
+	fi
+	rm -rf /tmp/ejs_extract
+}
+
+cmd_restart() {
+	for svc in uhttpd arsinlocalshare samba4 vsftpd minidlna aria2 ttyd; do
+		[ -x "/etc/init.d/$svc" ] && /etc/init.d/"$svc" restart 2>/dev/null || true
+	done
+	echo "All CuRom services restarted."
+}
+
+case "${1:-}" in
+	status) cmd_status ;;
+	usb) df -h /mnt/usb 2>/dev/null || echo "No USB mounted at /mnt/usb" ;;
+	create-swap) cmd_create_swap "$2" ;;
+	sync-cores) cmd_sync_cores ;;
+	restart) cmd_restart ;;
+	*) usage ;;
+esac

@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Neon Snake</title>
+<style>body{margin:0;background:#060913;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;touch-action:none}
+.hud{display:flex;gap:18px;font-weight:700;font-size:1rem}
+canvas{background:#0b1224;border:2px solid #38bdf8;border-radius:14px;box-shadow:0 0 28px rgba(56,189,248,.28);max-width:94vw;max-height:60vh}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;margin-top:6px}
+button{height:50px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:1.25rem;cursor:pointer}
+button:active{background:#38bdf8;color:#04101d}
+</style></head><body>
+<div class="hud"><span>امتیاز: <b id="sc">0</b></span><span>رکورد: <b id="hi">0</b></span><button style="height:32px;padding:0 12px;font-size:.85rem" onclick="reset()">شروع مجدد</button></div>
+<canvas id="c" width="400" height="400"></canvas>
+<div class="pad"><div></div><button onclick="setDir(0,-1)">▲</button><div></div><button onclick="setDir(-1,0)">◀</button><button onclick="setDir(0,1)">▼</button><button onclick="setDir(1,0)">▶</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),G=20,N=20;
+let snake,dir,ndir,food,score,hi=+localStorage.getItem('arsin_snake_hi')||0,dead=false,speed=125,tm;
+document.getElementById('hi').textContent=hi;
+function spawn(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(s=>s.x===food.x&&s.y===food.y))}
+function reset(){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=ndir={x:1,y:0};score=0;dead=false;speed=125;document.getElementById('sc').textContent=0;spawn();clearInterval(tm);tm=setInterval(tick,speed)}
+function setDir(dx,dy){if(dx===-dir.x&&dy===-dir.y)return;ndir={x:dx,y:dy}}
+function tick(){
+  if(dead)return;
+  dir=ndir;
+  const h={x:(snake[0].x+dir.x+N)%N,y:(snake[0].y+dir.y+N)%N};
+  if(snake.some(s=>s.x===h.x&&s.y===h.y)){dead=true;draw();return}
+  snake.unshift(h);
+  if(h.x===food.x&&h.y===food.y){score+=10;document.getElementById('sc').textContent=score;if(score>hi){hi=score;localStorage.setItem('arsin_snake_hi',hi);document.getElementById('hi').textContent=hi}spawn();if(speed>65){speed-=3;clearInterval(tm);tm=setInterval(tick,speed)}}
+  else snake.pop();
+  draw();
+}
+function draw(){
+  x.fillStyle='#0b1224';x.fillRect(0,0,400,400);
+  x.strokeStyle='rgba(56,189,248,.06)';for(let i=0;i<N;i++){x.beginPath();x.moveTo(i*G,0);x.lineTo(i*G,400);x.stroke();x.beginPath();x.moveTo(0,i*G);x.lineTo(400,i*G);x.stroke()}
+  x.fillStyle='#f43f5e';x.shadowColor='#f43f5e';x.shadowBlur=12;x.beginPath();x.arc(food.x*G+G/2,food.y*G+G/2,7,0,Math.PI*2);x.fill();x.shadowBlur=0;
+  snake.forEach((s,i)=>{x.fillStyle=i===0?'#38bdf8':'#22c55e';x.fillRect(s.x*G+2,s.y*G+2,G-4,G-4)});
+  if(dead){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,400,400);x.fillStyle='#fff';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText('باختید! Space یا شروع مجدد',200,200)}
+}
+addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};if(m[e.key]){e.preventDefault();setDir(...m[e.key])}if(e.key===' '&&dead)reset()});
+let tx=0,ty=0;c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});
+c.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1)});
+reset();
+</script></body></html>

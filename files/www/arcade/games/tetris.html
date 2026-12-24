@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Cyber Tetris</title>
+<style>body{margin:0;background:#070b17;color:#f1f5f9;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:8px;touch-action:none}
+.hud{display:flex;gap:14px;font-weight:700;align-items:center}
+canvas{background:#0d1428;border:2px solid #a855f7;border-radius:12px;box-shadow:0 0 26px rgba(168,85,247,.3);max-height:66vh}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{padding:12px 16px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+button:active{background:#a855f7}
+</style></head><body>
+<div class="hud"><span>امتیاز: <b id="sc">0</b></span><span>خط: <b id="ln">0</b></span><span>سطح: <b id="lv">1</b></span><button style="padding:6px 12px;font-size:.82rem" onclick="reset()">جدید</button></div>
+<canvas id="c" width="260" height="520"></canvas>
+<div class="ctl"><button onclick="move(-1)">◀</button><button onclick="rot()">↻ چرخش</button><button onclick="drop()">▼</button><button onclick="hardDrop()">⏬ سقوط</button><button onclick="move(1)">▶</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=10,H=20,S=26;
+const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];
+const COL=['#38bdf8','#facc15','#a855f7','#3b82f6','#f97316','#22c55e','#f43f5e'];
+let board,cur,score,lines,level,over,last=0;
+function newPiece(){const i=Math.floor(Math.random()*SH.length);return{m:SH[i].map(r=>[...r]),c:COL[i],x:3,y:0}}
+function col(p,ox=0,oy=0,m=p.m){for(let y=0;y<m.length;y++)for(let xx=0;xx<m[y].length;xx++)if(m[y][xx]){const nx=p.x+xx+ox,ny=p.y+y+oy;if(nx<0||nx>=W||ny>=H||(ny>=0&&board[ny][nx]))return true}return false}
+function merge(){cur.m.forEach((r,y)=>r.forEach((v,xx)=>{if(v&&cur.y+y>=0)board[cur.y+y][cur.x+xx]=cur.c}));let cl=0;for(let y=H-1;y>=0;y--){if(board[y].every(Boolean)){board.splice(y,1);board.unshift(Array(W).fill(0));cl++;y++}}if(cl){lines+=cl;score+=[0,100,300,500,800][cl]*level;level=1+Math.floor(lines/10);document.getElementById('sc').textContent=score;document.getElementById('ln').textContent=lines;document.getElementById('lv').textContent=level}cur=newPiece();if(col(cur))over=true}
+function move(d){if(!over&&!col(cur,d,0))cur.x+=d}
+function rot(){if(over)return;const m=cur.m[0].map((_,i)=>cur.m.map(r=>r[i]).reverse());if(!col(cur,0,0,m))cur.m=m;else if(!col(cur,-1,0,m)){cur.x--;cur.m=m}else if(!col(cur,1,0,m)){cur.x++;cur.m=m}}
+function drop(){if(over)return;if(!col(cur,0,1))cur.y++;else merge()}
+function hardDrop(){if(over)return;while(!col(cur,0,1))cur.y++;merge()}
+function reset(){board=Array.from({length:H},()=>Array(W).fill(0));cur=newPiece();score=lines=0;level=1;over=false;document.getElementById('sc').textContent=0;document.getElementById('ln').textContent=0;document.getElementById('lv').textContent=1}
+function draw(t=0){
+  if(!over&&t-last>Math.max(100,650-(level-1)*55)){drop();last=t}
+  x.fillStyle='#0d1428';x.fillRect(0,0,260,520);
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){if(board[y][xx]){x.fillStyle=board[y][xx];x.fillRect(xx*S+1,y*S+1,S-2,S-2)}else{x.strokeStyle='rgba(255,255,255,.04)';x.strokeRect(xx*S,y*S,S,S)}}
+  let gy=cur.y;while(!col(cur,0,gy-cur.y+1))gy++;
+  cur.m.forEach((r,y)=>r.forEach((v,xx)=>{if(v){x.fillStyle='rgba(255,255,255,.15)';x.fillRect((cur.x+xx)*S+2,(gy+y)*S+2,S-4,S-4);x.fillStyle=cur.c;x.fillRect((cur.x+xx)*S+1,(cur.y+y)*S+1,S-2,S-2)}}));
+  if(over){x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,260,520);x.fillStyle='#fff';x.font='bold 22px sans-serif';x.textAlign='center';x.fillText('بازی تمام شد!',130,260)}
+  requestAnimationFrame(draw);
+}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);if(e.key==='ArrowDown')drop();if(e.key==='ArrowUp')rot();if(e.key===' '){e.preventDefault();hardDrop()}});
+reset();requestAnimationFrame(draw);
+</script></body></html>
