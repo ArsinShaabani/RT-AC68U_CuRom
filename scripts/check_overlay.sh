@@ -3,9 +3,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-echo "=== Checking shell scripts ==="
+echo "=== Checking bash build script ==="
+bash -n "${ROOT_DIR}/scripts/build.sh"
+echo "  OK: scripts/build.sh"
+
+echo "=== Checking OpenWrt POSIX sh scripts ==="
 for f in \
-  "${ROOT_DIR}/scripts/build.sh" \
   "${ROOT_DIR}/files/etc/init.d/arsinlocalshare" \
   "${ROOT_DIR}/files/etc/uci-defaults/90-arsin-system" \
   "${ROOT_DIR}/files/etc/uci-defaults/91-arsin-network-vpn" \

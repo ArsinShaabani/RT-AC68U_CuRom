@@ -3,6 +3,9 @@
 # Usage: ./scripts/build.sh [full|lite32m|all]
 set -euo pipefail
 
+# Ensure clean Linux PATH (prevents WSL2 Windows PATH entries with spaces breaking OpenWrt find -execdir)
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 OPENWRT_VER="${OPENWRT_VER:-24.10.8}"
 TARGET="bcm53xx"
 SUBTARGET="generic"
