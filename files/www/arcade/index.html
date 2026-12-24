@@ -168,7 +168,9 @@ const HTML5_GAMES = [
   {id:'pong', icon:'🏓', name:'Turbo Pong', fa:'پونگ دونفره', desc:'حالت تک‌نفره مقابل هوش مصنوعی یا دونفره همزمان روی یک صفحه.', tags:['آفلاین','۱ و ۲ نفره']},
   {id:'breakout', icon:'🧨', name:'Arkanoid Neon', fa:'آجرشکن نئونی', desc:'مراحل متنوع شکستن آجرها با فیزیک روان توپ و کنترل لمسی/ماوس.', tags:['آفلاین','آرکید']},
   {id:'flappy', icon:'🐦', name:'Cyber Bird', fa:'پرنده سایبری', desc:'بازی سرعتی عبور از موانع با گرافیک نئونی و ثبت بهترین رکورد.', tags:['آفلاین','سرعتی']},
-  {id:'minesweeper', icon:'💣', name:'Minesweeper', fa:'مین‌روب تاکتیکی', desc:'سه سطح سختی (آسان، متوسط، سخت) همراه با دکمه پرچم برای موبایل.', tags:['آفلاین','فکری']}
+  {id:'minesweeper', icon:'💣', name:'Minesweeper', fa:'مین‌روب تاکتیکی', desc:'سه سطح سختی (آسان، متوسط، سخت) همراه با دکمه پرچم برای موبایل.', tags:['آفلاین','فکری']},
+  {id:'tictactoe', icon:'❌', name:'Tic-Tac-Toe AI', fa:'دوز هوشمند', desc:'مبارزه مقابل هوش مصنوعی شکست‌ناپذیر (Minimax) یا حالت ۲ نفره محلی.', tags:['آفلاین','۱ و ۲ نفره']},
+  {id:'memory', icon:'🧠', name:'Memory Neon', fa:'حافظه تصویری', desc:'پیدا کردن جفت کارت‌های نئونی با کمترین تعداد حرکت.', tags:['آفلاین','فکری']}
 ];
 
 const SYSTEMS = [
@@ -231,7 +233,7 @@ function detectCoreFromExt(name){
   return map[ext] || 'nes';
 }
 
-function launchEmulator(core, romUrl, title){
+function launchEmulator(core, romUrl, title, biosUrl){
   const modal = document.getElementById('playerModal');
   const frame = document.getElementById('gameFrame');
   const emu = document.getElementById('emuContainer');
@@ -240,11 +242,13 @@ function launchEmulator(core, romUrl, title){
   emu.style.display = 'block';
 
   const dataPath = offlineCoresReady ? 'emulatorjs/data/' : 'https://cdn.emulatorjs.org/stable/data/';
+  const biosLine = biosUrl ? `window.EJS_biosUrl = ${JSON.stringify(biosUrl)};` : '';
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#game{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head>
   <body><div id="game"></div><script>
     window.EJS_player = '#game';
     window.EJS_core = ${JSON.stringify(core)};
     window.EJS_gameUrl = ${JSON.stringify(romUrl)};
+    ${biosLine}
     window.EJS_pathtodata = ${JSON.stringify(dataPath)};
     window.EJS_startOnLoaded = true;
     window.EJS_color = '#38bdf8';
@@ -310,14 +314,34 @@ function renderSystems(){
     </div>`;
     return;
   }
-  list.innerHTML = files.map(f => {
-    const absUrl = new URL(f.url, location.href).href;
+  list.innerHTML = '';
+  const psxBiosUrl = (activeSys === 'psx' && romData && romData.psx_bios)
+    ? new URL(`usb-roms/psx/${encodeURIComponent(romData.psx_bios)}`, location.href).href
+    : '';
+  files.forEach(f => {
+    const absUrl = new URL(`usb-roms/${encodeURIComponent(activeSys)}/${encodeURIComponent(f.name)}`, location.href).href;
     const mb = (f.size / (1024*1024)).toFixed(2);
-    return `<div class="rom-item">
-      <div class="meta"><div class="name" title="${f.name}">${f.name}</div><div class="sub">${mb} MB</div></div>
-      <button class="btn primary" onclick="launchEmulator('${sysObj.ejs}','${absUrl}','${f.name.replace(/'/g,"\\'")}')">▶ اجرا</button>
-    </div>`;
-  }).join('');
+    const row = document.createElement('div');
+    row.className = 'rom-item';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.title = f.name;
+    nm.textContent = f.name;
+    const sub = document.createElement('div');
+    sub.className = 'sub';
+    sub.textContent = `${mb} MB`;
+    meta.appendChild(nm);
+    meta.appendChild(sub);
+    const btn = document.createElement('button');
+    btn.className = 'btn primary';
+    btn.textContent = '▶ اجرا';
+    btn.addEventListener('click', () => launchEmulator(sysObj.ejs, absUrl, f.name, psxBiosUrl));
+    row.appendChild(meta);
+    row.appendChild(btn);
+    list.appendChild(row);
+  });
 }
 
 async function syncCores(){

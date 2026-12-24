@@ -1,13 +1,14 @@
 #!/bin/sh
-# arsin-ctl — All-in-one CLI utility for ASUS RT-AC68U CuRom
+# arsin-ctl v2.0 — All-in-one Control & Diagnostics Utility for ASUS RT-AC68U CuRom
 
 set -e
 
 usage() {
 	cat <<EOF
-RT-AC68U_CuRom Control Utility (arsin-ctl)
+RT-AC68U_CuRom v2.0 Control Utility (arsin-ctl)
 Usage:
-  arsin-ctl status             Show CPU, RAM, ZRAM, USB, VPN & service status
+  arsin-ctl status             Show CPU, RAM, ZRAM, NAND overlay, USB & service status
+  arsin-ctl health             Run self-diagnostics (TProxy/flow_offloading, vsftpd, SSH/LuCI, NAND)
   arsin-ctl usb                Show mounted USB storage & folder layout
   arsin-ctl create-swap [MB]   Create a persistent USB swapfile (default: 512 MB)
   arsin-ctl sync-cores         Download EmulatorJS cores to /mnt/usb for 100% offline play
@@ -16,24 +17,50 @@ EOF
 }
 
 cmd_status() {
-	echo "=== ASUS RT-AC68U CuRom Status ==="
+	echo "=== ASUS RT-AC68U CuRom v2.0 Status ==="
 	echo "Hostname : $(hostname)"
 	echo "Uptime   : $(uptime)"
 	free -m
-	echo "--- USB Mount ---"
+	echo "--- NAND Overlay (/overlay) ---"
+	df -h /overlay 2>/dev/null || true
+	echo "--- USB Mount (/mnt/usb) ---"
 	if mountpoint -q /mnt/usb 2>/dev/null; then
 		df -h /mnt/usb
 	else
 		echo "USB not mounted at /mnt/usb"
 	fi
 	echo "--- Services ---"
-	for p in arsinlocalshare_daemon.py uhttpd smbd vsftpd minidlnad aria2c ttyd xray sing-box openvpn; do
+	for p in arsinlocalshare_daemon.py uhttpd dropbear smbd vsftpd minidlnad aria2c ttyd xray sing-box openvpn; do
 		if pgrep -f "$p" >/dev/null 2>&1; then
 			printf "  [RUNNING] %s\n" "$p"
 		else
 			printf "  [STOPPED] %s\n" "$p"
 		fi
 	done
+}
+
+cmd_health() {
+	echo "=== RT-AC68U CuRom v2.0 Health & Safety Check ==="
+	FO=$(uci -q get firewall.@defaults[0].flow_offloading || echo 0)
+	if [ "$FO" = "0" ]; then
+		echo "  [PASS] Firewall flow_offloading=0 (PassWall2 TProxy compatible)"
+	else
+		echo "  [WARN] Firewall flow_offloading=$FO (may bypass PassWall2 TProxy!)"
+	fi
+	if grep -q '^allow_writeable_chroot=YES' /etc/vsftpd.conf 2>/dev/null && grep -q '^ftpd_banner=' /etc/vsftpd.conf 2>/dev/null; then
+		echo "  [PASS] vsftpd.conf valid (chroot & ftpd_banner OK)"
+	else
+		echo "  [WARN] vsftpd.conf missing recommended OpenWrt directives"
+	fi
+	for svc in dropbear uhttpd dnsmasq; do
+		if pgrep -f "$svc" >/dev/null 2>&1; then
+			echo "  [PASS] Critical daemon running: $svc"
+		else
+			echo "  [FAIL] Critical daemon NOT running: $svc"
+		fi
+	done
+	echo "  [INFO] /proc/mtd layout:"
+	cat /proc/mtd 2>/dev/null || true
 }
 
 cmd_create_swap() {
@@ -45,7 +72,7 @@ cmd_create_swap() {
 	SWAP="/mnt/usb/swapfile"
 	echo "Creating ${MB}MB swapfile at $SWAP..."
 	swapoff "$SWAP" 2>/dev/null || true
-	dd if=/dev/zero of="$SWAP" bs=1M count="$MB" status=progress
+	dd if=/dev/zero of="$SWAP" bs=1M count="$MB"
 	chmod 600 "$SWAP"
 	mkswap "$SWAP"
 	swapon "$SWAP"
@@ -79,7 +106,7 @@ cmd_sync_cores() {
 }
 
 cmd_restart() {
-	for svc in uhttpd arsinlocalshare samba4 vsftpd minidlna aria2 ttyd; do
+	for svc in uhttpd arsinlocalshare samba4 vsftpd minidlna aria2 ttyd arsin-safeboot; do
 		[ -x "/etc/init.d/$svc" ] && /etc/init.d/"$svc" restart 2>/dev/null || true
 	done
 	echo "All CuRom services restarted."
@@ -87,6 +114,7 @@ cmd_restart() {
 
 case "${1:-}" in
 	status) cmd_status ;;
+	health) cmd_health ;;
 	usb) df -h /mnt/usb 2>/dev/null || echo "No USB mounted at /mnt/usb" ;;
 	create-swap) cmd_create_swap "$2" ;;
 	sync-cores) cmd_sync_cores ;;

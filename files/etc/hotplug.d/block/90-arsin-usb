@@ -1,6 +1,6 @@
 #!/bin/sh
-# RT-AC68U_CuRom — Plug-and-Play USB Storage Auto-Mount & Folder Initializer
-# Automatically mounts the first USB partition (ext4/ntfs3/exfat/vfat) to /mnt/usb
+# RT-AC68U_CuRom v2.0 — Plug-and-Play USB Storage Auto-Mount & Safe Unmount
+# Handles ext4, NTFS (ntfs3), exFAT, FAT32 with race protection and exact device tracking
 
 [ "$DEVTYPE" = "partition" ] || exit 0
 case "$DEVNAME" in
@@ -10,30 +10,48 @@ esac
 
 DEV="/dev/$DEVNAME"
 MOUNT_POINT="/mnt/usb"
+STATE_FILE="/var/run/arsin_usb_dev"
+LOCK_DIR="/tmp/arsin_usb.lock"
+
+# Lightweight atomic lock to prevent parallel hotplug race
+mkdir "$LOCK_DIR" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 
 if [ "$ACTION" = "add" ]; then
 	mkdir -p "$MOUNT_POINT"
 	if ! mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
-		FSTYPE=$(blkid -s TYPE -o value "$DEV" 2>/dev/null)
-		case "$FSTYPE" in
-			ntfs)
-				mount -t ntfs3 -o rw,noatime,iocharset=utf8 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
-				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-				;;
-			exfat)
-				mount -t exfat -o rw,noatime,iocharset=utf8 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
-				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-				;;
-			vfat)
-				mount -t vfat -o rw,noatime,utf8=1,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null
-				;;
-			*)
-				mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-				;;
-		esac
+		# Check if block-mount already mounted this partition elsewhere
+		EXISTING_MNT=$(awk -v d="$DEV" '$1 == d {print $2; exit}' /proc/mounts 2>/dev/null)
+		if [ -n "$EXISTING_MNT" ] && [ "$EXISTING_MNT" != "$MOUNT_POINT" ]; then
+			mount --bind "$EXISTING_MNT" "$MOUNT_POINT" 2>/dev/null || true
+		else
+			FSTYPE=$(blkid -s TYPE -o value "$DEV" 2>/dev/null)
+			case "$FSTYPE" in
+				ntfs)
+					mount -t ntfs3 -o rw,noatime,iocharset=utf8,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
+					mount -t ntfs3 -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null || \
+					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+					;;
+				exfat)
+					mount -t exfat -o rw,noatime,iocharset=utf8,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
+					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+					;;
+				vfat)
+					mount -t vfat -o rw,noatime,utf8=1,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null
+					;;
+				swap)
+					swapon "$DEV" 2>/dev/null || true
+					exit 0
+					;;
+				*)
+					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
+					;;
+			esac
+		fi
 	fi
 
 	if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
+		[ -f "$STATE_FILE" ] || echo "$DEV" > "$STATE_FILE"
 		mkdir -p \
 			"$MOUNT_POINT/shared" \
 			"$MOUNT_POINT/downloads" \
@@ -47,29 +65,30 @@ if [ "$ACTION" = "add" ]; then
 			"$MOUNT_POINT/roms/psx" \
 			"$MOUNT_POINT/roms/n64" \
 			"$MOUNT_POINT/roms/atari2600" \
-			"$MOUNT_POINT/arcade/emulatorjs"
+			"$MOUNT_POINT/arcade/emulatorjs" 2>/dev/null || true
 
-		chmod -R 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" 2>/dev/null || true
+		chmod 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" 2>/dev/null || true
 
 		ln -sfn "$MOUNT_POINT/roms" /www/arcade/usb-roms
 		ln -sfn "$MOUNT_POINT/arcade/emulatorjs" /www/arcade/emulatorjs
 
-		# Activate optional USB swapfile if created by `arsin-ctl create-swap`
 		if [ -f "$MOUNT_POINT/swapfile" ]; then
 			swapon "$MOUNT_POINT/swapfile" 2>/dev/null || true
 		fi
 
-		logger -t arsin-usb "Mounted $DEV ($FSTYPE) on $MOUNT_POINT and initialized CuRom folders"
-		/etc/init.d/samba4 reload 2>/dev/null || true
-		/etc/init.d/minidlna restart 2>/dev/null || true
-		/etc/init.d/aria2 restart 2>/dev/null || true
+		logger -t arsin-usb "Mounted $DEV on $MOUNT_POINT and initialized CuRom folders"
+		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
+		[ -x /etc/init.d/minidlna ] && /etc/init.d/minidlna restart 2>/dev/null || true
+		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
 	fi
 elif [ "$ACTION" = "remove" ]; then
-	if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
-		if [ -f "$MOUNT_POINT/swapfile" ]; then
-			swapoff "$MOUNT_POINT/swapfile" 2>/dev/null || true
+	CUR_DEV=$(cat "$STATE_FILE" 2>/dev/null || echo "")
+	if [ "$CUR_DEV" = "$DEV" ] || [ -z "$CUR_DEV" ]; then
+		if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
+			[ -f "$MOUNT_POINT/swapfile" ] && swapoff "$MOUNT_POINT/swapfile" 2>/dev/null || true
+			umount -l "$MOUNT_POINT" 2>/dev/null || true
+			rm -f "$STATE_FILE"
+			logger -t arsin-usb "Safely unmounted $MOUNT_POINT after $DEV removal"
 		fi
-		umount -l "$MOUNT_POINT" 2>/dev/null || true
-		logger -t arsin-usb "Unmounted $MOUNT_POINT after $DEV removal"
 	fi
 fi

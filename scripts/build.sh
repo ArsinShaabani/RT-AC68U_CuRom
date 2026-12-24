@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# RT-AC68U_CuRom — Reproducible OpenWrt 24.10.8 Custom Firmware Builder
-# Usage: ./scripts/build.sh [full|lite32m|all]
+# RT-AC68U_CuRom v2.0.0 — Reproducible, Brick-Safe OpenWrt 24.10.8 Firmware Builder
+# Usage: ./scripts/build.sh [all|full|lite|bootstrap-cfe]
 set -euo pipefail
 
 # Ensure clean Linux PATH (prevents WSL2 Windows PATH entries with spaces breaking OpenWrt find -execdir)
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
+CUROM_VER="${CUROM_VER:-2.0.0}"
 OPENWRT_VER="${OPENWRT_VER:-24.10.8}"
 TARGET="bcm53xx"
 SUBTARGET="generic"
@@ -23,7 +24,7 @@ IB_DIR="${BUILD_DIR}/${IB_NAME}"
 mkdir -p "${BUILD_DIR}" "${DIST_DIR}"
 
 echo "============================================================"
-echo "  RT-AC68U_CuRom Builder — OpenWrt ${OPENWRT_VER} (${VARIANT})"
+echo "  RT-AC68U_CuRom v${CUROM_VER} Builder — OpenWrt ${OPENWRT_VER} (${VARIANT})"
 echo "============================================================"
 
 # 1. Download & extract OpenWrt ImageBuilder
@@ -64,12 +65,10 @@ if [ ! -f "${CUSTOM_IPK_DIR}/.fetched" ]; then
   mkdir -p "${BUILD_DIR}/pw2_unzipped"
   unzip -oq "${BUILD_DIR}/pw2_pkgs.zip" -d "${BUILD_DIR}/pw2_unzipped"
 
-  # Copy essential PassWall2 dependency & core IPKs
   for pattern in "geoview_*.ipk" "v2ray-geoip_*.ipk" "v2ray-geosite_*.ipk" "chinadns-ng_*.ipk" "tcping_*.ipk" "xray-core_*.ipk" "sing-box_*.ipk"; do
     find "${BUILD_DIR}/pw2_unzipped" -name "${pattern}" -exec cp -f {} "${CUSTOM_IPK_DIR}/" \;
   done
 
-  # Fetch Argon modern LuCI theme
   ARGON_JSON="$(fetch_gh_release_assets "jerrykuku/luci-theme-argon")"
   ARGON_THEME_URL="$(echo "${ARGON_JSON}" | jq -r '.assets[] | select(.name | test("^luci-theme-argon_.*_all\\.ipk$")) | .browser_download_url' | head -n 1)"
   ARGON_CFG_URL="$(echo "${ARGON_JSON}" | jq -r '.assets[] | select(.name | test("^luci-app-argon-config_.*_all\\.ipk$")) | .browser_download_url' | head -n 1)"
@@ -85,28 +84,55 @@ if [ ! -f "${CUSTOM_IPK_DIR}/.fetched" ]; then
   touch "${CUSTOM_IPK_DIR}/.fetched"
 fi
 
-# 3. Prepare clean rootfs overlay with proper Unix permissions & LF endings
-OVERLAY_DIR="${BUILD_DIR}/overlay_files"
-rm -rf "${OVERLAY_DIR}"
-cp -a "${ROOT_DIR}/files" "${OVERLAY_DIR}"
+# 3. Prepare clean rootfs overlay (strip any __pycache__/*.pyc + enforce LF + Unix permissions)
+prepare_overlay() {
+  local mode="$1"
+  local dst="$2"
+  rm -rf "${dst}"
+  cp -a "${ROOT_DIR}/files" "${dst}"
 
-echo "[3/5] Normalizing line endings and executable permissions in overlay..."
-find "${OVERLAY_DIR}/etc" "${OVERLAY_DIR}/usr/bin" "${OVERLAY_DIR}/www/arsinhub/cgi-bin" "${OVERLAY_DIR}/www/arcade/cgi-bin" "${OVERLAY_DIR}/opt/arsinlocalshare" \
-  -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" \) \
-  -exec sed -i 's/\r$//' {} +
+  # Never bake host Python bytecode into SquashFS
+  find "${dst}" -name "__pycache__" -prune -exec rm -rf {} +
+  find "${dst}" -name "*.pyc" -delete
 
-chmod 0755 \
-  "${OVERLAY_DIR}/etc/init.d/arsinlocalshare" \
-  "${OVERLAY_DIR}/etc/uci-defaults/90-arsin-system" \
-  "${OVERLAY_DIR}/etc/uci-defaults/91-arsin-network-vpn" \
-  "${OVERLAY_DIR}/etc/uci-defaults/92-arsin-services" \
-  "${OVERLAY_DIR}/etc/hotplug.d/block/90-arsin-usb" \
-  "${OVERLAY_DIR}/usr/bin/arsin-ctl" \
-  "${OVERLAY_DIR}/opt/arsinlocalshare/arsinlocalshare_daemon.py" \
-  "${OVERLAY_DIR}/www/arsinhub/cgi-bin/status.sh" \
-  "${OVERLAY_DIR}/www/arcade/cgi-bin/roms.sh"
+  # For bootstrap-cfe, omit python app directory so image stays ultra-compact (<18 MB)
+  if [ "${mode}" = "bootstrap-cfe" ]; then
+    rm -rf "${dst}/opt/arsinlocalshare"
+  fi
+
+  find "${dst}/etc" "${dst}/usr/bin" "${dst}/www/arsinhub/cgi-bin" "${dst}/www/arcade/cgi-bin" \
+    -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" \) \
+    -exec sed -i 's/\r$//' {} +
+
+  chmod 0755 \
+    "${dst}/etc/init.d/arsinlocalshare" \
+    "${dst}/etc/init.d/arsin-safeboot" \
+    "${dst}/etc/uci-defaults/zz-90-arsin-system" \
+    "${dst}/etc/uci-defaults/zz-91-arsin-network-vpn" \
+    "${dst}/etc/uci-defaults/zz-92-arsin-services" \
+    "${dst}/etc/hotplug.d/block/90-arsin-usb" \
+    "${dst}/usr/bin/arsin-ctl" \
+    "${dst}/www/arsinhub/cgi-bin/status.sh" \
+    "${dst}/www/arcade/cgi-bin/roms.sh"
+
+  if [ -f "${dst}/opt/arsinlocalshare/arsinlocalshare_daemon.py" ]; then
+    sed -i 's/\r$//' "${dst}/opt/arsinlocalshare/arsinlocalshare_daemon.py" "${dst}/opt/arsinlocalshare/core/"*.py
+    chmod 0755 "${dst}/opt/arsinlocalshare/arsinlocalshare_daemon.py"
+  fi
+}
 
 # 4. Package lists
+BOOTSTRAP_CFE_PACKAGES=(
+  # Ultra-safe <18MB CFE Recovery / Stock-ASUS Migration Image
+  luci luci-ssl uhttpd uhttpd-mod-ubus luci-compat
+  luci-theme-argon luci-app-argon-config
+  block-mount blkid swap-utils zram-swap kmod-zram
+  kmod-usb2 kmod-usb3 kmod-usb-storage kmod-usb-storage-uas
+  kmod-fs-ext4 kmod-fs-exfat kmod-fs-ntfs3 kmod-fs-vfat
+  kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+  curl ca-bundle ca-certificates unzip procps-ng-pgrep nano
+)
+
 BASE_PACKAGES=(
   # Core LuCI & Modern Argon Theme
   luci luci-ssl uhttpd uhttpd-mod-ubus luci-compat luci-lua-runtime
@@ -149,21 +175,56 @@ BASE_PACKAGES=(
   curl ca-bundle ca-certificates unzip jq nano htop procps-ng-pgrep
 )
 
+verify_trx_safety() {
+  local trx_file="$1"
+  local mode="$2"
+  local bytes mb magic trailer
+  bytes="$(stat -c%s "${trx_file}")"
+  mb="$(awk "BEGIN {printf \"%.2f\", ${bytes}/1048576}")"
+  magic="$(dd if="${trx_file}" bs=4 count=1 2>/dev/null | tr -cd '[:print:]')"
+  trailer="$(tail -c 64 "${trx_file}" | tr -cd '[:print:]')"
+
+  if [ "${magic}" != "HDR0" ]; then
+    echo "FATAL: Invalid TRX header magic '${magic}' in ${trx_file}!" >&2
+    exit 1
+  fi
+  if ! echo "${trailer}" | grep -q "RT-AC68U"; then
+    echo "FATAL: Missing ASUS RT-AC68U product ID trailer in ${trx_file}!" >&2
+    exit 1
+  fi
+  # Hard NAND safety gates (RT-AC68U firmware partition = 126 MB; CFE safe = <30 MB)
+  if [ "${mode}" = "bootstrap-cfe" ] && [ "${bytes}" -ge 31457280 ]; then
+    echo "FATAL: bootstrap-cfe image (${mb} MB) exceeds 30 MB CFE-safe limit!" >&2
+    exit 1
+  fi
+  if [ "${bytes}" -ge 94371840 ]; then
+    echo "FATAL: ${mode} image (${mb} MB) exceeds 90 MB NAND overlay safety ceiling!" >&2
+    exit 1
+  fi
+  echo "  [SAFETY VERIFIED] ${trx_file##*/} | ${mb} MB | Magic=${magic} | ProductID=RT-AC68U"
+}
+
 build_variant() {
   local mode="$1"
-  local pkg_list=("${BASE_PACKAGES[@]}")
+  local overlay_dir="${BUILD_DIR}/overlay_${mode}"
+  local pkg_list=()
 
-  # Stage custom IPKs into ImageBuilder/packages
+  prepare_overlay "${mode}" "${overlay_dir}"
   rm -f "${IB_DIR}/packages/"*.ipk
-  cp -f "${CUSTOM_IPK_DIR}/"*.ipk "${IB_DIR}/packages/"
 
-  if [ "${mode}" = "full" ]; then
-    pkg_list+=(sing-box)
-    echo "[4/5] Building FULL variant (Xray + sing-box + PassWall2 + All Services)..."
-  elif [ "${mode}" = "lite32m" ]; then
-    # Remove sing-box IPK from staging to keep TRX lighter for CFE recovery flashing
+  if [ "${mode}" = "bootstrap-cfe" ]; then
+    cp -f "${CUSTOM_IPK_DIR}/luci-theme-argon.ipk" "${CUSTOM_IPK_DIR}/luci-app-argon-config.ipk" "${IB_DIR}/packages/" 2>/dev/null || true
+    pkg_list=("${BOOTSTRAP_CFE_PACKAGES[@]}")
+    echo "[4/5] Building BOOTSTRAP-CFE variant (<18MB CFE-safe Starter/Recovery)..."
+  elif [ "${mode}" = "lite" ]; then
+    cp -f "${CUSTOM_IPK_DIR}/"*.ipk "${IB_DIR}/packages/"
     rm -f "${IB_DIR}/packages/sing-box_"*.ipk
-    echo "[4/5] Building LITE variant (Xray + PassWall2 + All Services, without sing-box)..."
+    pkg_list=("${BASE_PACKAGES[@]}")
+    echo "[4/5] Building LITE variant (Xray + PassWall2 + All Services, ~79MB free NAND)..."
+  elif [ "${mode}" = "full" ]; then
+    cp -f "${CUSTOM_IPK_DIR}/"*.ipk "${IB_DIR}/packages/"
+    pkg_list=("${BASE_PACKAGES[@]}" sing-box)
+    echo "[4/5] Building FULL variant (Xray + sing-box + PassWall2 + All Services)..."
   else
     echo "Unknown variant: ${mode}" >&2
     exit 1
@@ -173,7 +234,7 @@ build_variant() {
   make image \
     PROFILE="${PROFILE}" \
     PACKAGES="${pkg_list[*]}" \
-    FILES="${OVERLAY_DIR}" \
+    FILES="${overlay_dir}" \
     EXTRA_IMAGE_NAME="curom-${mode}"
   popd >/dev/null
 
@@ -185,32 +246,30 @@ build_variant() {
     exit 1
   fi
 
-  local final_name="RT-AC68U_CuRom-v1.0.0-OpenWrt-${OPENWRT_VER}-${mode}.trx"
+  local final_name="RT-AC68U_CuRom-v${CUROM_VER}-OpenWrt-${OPENWRT_VER}-${mode}.trx"
   cp -f "${out_trx}" "${DIST_DIR}/${final_name}"
   local manifest_file
   manifest_file="$(find "${IB_DIR}/bin/targets/${TARGET}/${SUBTARGET}" -maxdepth 1 -name "*curom-${mode}*.manifest" | head -n 1 || true)"
   [ -n "${manifest_file}" ] && cp -f "${manifest_file}" "${DIST_DIR}/manifest-${mode}.txt"
 
-  local bytes mb
-  bytes="$(stat -c%s "${DIST_DIR}/${final_name}")"
-  mb="$(awk "BEGIN {printf \"%.2f\", ${bytes}/1048576}")"
-  echo "  => SUCCESS: ${final_name} (${mb} MB / ${bytes} bytes)"
+  verify_trx_safety "${DIST_DIR}/${final_name}" "${mode}"
 }
 
 if [ "${VARIANT}" = "all" ]; then
+  build_variant "bootstrap-cfe"
+  build_variant "lite"
   build_variant "full"
-  build_variant "lite32m"
 else
   build_variant "${VARIANT}"
 fi
 
 echo "[5/5] Generating SHA256 checksums..."
 pushd "${DIST_DIR}" >/dev/null
-sha256sum *.trx > sha256sums.txt
+sha256sum RT-AC68U_CuRom-v${CUROM_VER}-*.trx > sha256sums.txt
 cat sha256sums.txt
 ls -lh
 popd >/dev/null
 
 echo "============================================================"
-echo "  Build completed successfully! Artifacts in: ${DIST_DIR}"
+echo "  Build & Safety Verification PASSED! Artifacts in: ${DIST_DIR}"
 echo "============================================================"

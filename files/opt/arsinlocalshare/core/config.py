@@ -284,8 +284,8 @@ class ConfigManager:
             shares = [
                 {
                     "id": "share_usb",
-                    "name": "USB Shared (فلش مموری)",
-                    "path": "/mnt/usb/shared" if (usb_root / "shared").exists() else "/mnt/usb",
+                    "name": "USB Storage (فلش مموری)",
+                    "path": "/mnt/usb",
                     "writable": True,
                 },
                 {
@@ -310,7 +310,7 @@ class ConfigManager:
             guest_dir = "/mnt/usb/guest" if (usb_root / "guest").exists() else "/srv/guest"
             guest_tmp = "/mnt/usb/guest_temp" if (usb_root / "guest_temp").exists() else "/tmp/arsin_guest_temp"
             return {
-                "server_name": "ArsinLocalShare — RT-AC68U",
+                "server_name": "ArsinLocalShare — RT-AC68U CuRom v2",
                 "host": "0.0.0.0",
                 "port": 8080,
                 "preferred_ip": "auto",

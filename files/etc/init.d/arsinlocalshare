@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# ArsinLocalShare Router Edition — procd init script
+# ArsinLocalShare Router Edition — procd init script (v2.0)
 
 START=96
 STOP=10
@@ -9,10 +9,12 @@ PROG=/usr/bin/python3
 SCRIPT=/opt/arsinlocalshare/arsinlocalshare_daemon.py
 
 start_service() {
+	[ -x "$PROG" ] || return 0
+	[ -f "$SCRIPT" ] || return 0
 	mkdir -p /etc/arsinlocalshare /srv/share /srv/guest /tmp/arsin_guest_temp
 	procd_open_instance
 	procd_set_param command "$PROG" -u "$SCRIPT"
-	procd_set_param env ARSIN_SHARE_CONFIG=/etc/arsinlocalshare/config.json PYTHONDONTWRITEBYTECODE=1
+	procd_set_param env ARSIN_SHARE_CONFIG=/etc/arsinlocalshare/config.json PYTHONDONTWRITEBYTECODE=1 PYTHONOPTIMIZE=1
 	procd_set_param respawn 3600 5 5
 	procd_set_param stdout 1
 	procd_set_param stderr 1

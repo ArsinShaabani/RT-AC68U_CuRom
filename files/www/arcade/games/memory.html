@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory Match Neon</title>
+<style>body{margin:0;background:#070b17;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px;padding:12px}
+.hud{display:flex;gap:14px;align-items:center;font-weight:700}
+button{padding:7px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;cursor:pointer;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,74px);gap:10px;background:#11182c;padding:12px;border-radius:16px;border:2px solid #a855f7}
+.card{width:74px;height:74px;border-radius:12px;background:#1e293b;display:grid;place-items:center;font-size:2rem;cursor:pointer;user-select:none;transition:.18s}
+.card.open{background:#0f172a;border:2px solid #38bdf8}
+.card.done{background:rgba(34,197,94,.2);border:2px solid #22c55e}
+</style></head><body>
+<div class="hud"><span>حرکت: <b id="mv">0</b></span><span>جفت‌ها: <b id="mt">0</b>/8</span><button onclick="init()">جدید</button></div>
+<div class="grid" id="g"></div>
+<script>
+const EM=['🚀','🎮','⚡','🔥','💎','👾','🛸','🏆'];
+let cards,open=[],lock=false,moves=0,matched=0;
+function init(){
+  cards=[...EM,...EM].sort(()=>Math.random()-.5).map((e,i)=>({i,e,o:false,d:false}));
+  open=[];lock=false;moves=0;matched=0;document.getElementById('mv').textContent=0;document.getElementById('mt').textContent=0;render();
+}
+function flip(idx){
+  const c=cards[idx];if(lock||c.o||c.d)return;
+  c.o=true;open.push(c);render();
+  if(open.length===2){
+    moves++;document.getElementById('mv').textContent=moves;
+    const[a,b]=open;
+    if(a.e===b.e){a.d=b.d=true;matched++;document.getElementById('mt').textContent=matched;open=[];render()}
+    else{lock=true;setTimeout(()=>{a.o=b.o=false;open=[];lock=false;render()},650)}
+  }
+}
+function render(){const g=document.getElementById('g');g.innerHTML='';cards.forEach((c,i)=>{const d=document.createElement('div');d.className='card'+(c.d?' done':(c.o?' open':''));d.textContent=(c.o||c.d)?c.e:'❓';d.onclick=()=>flip(i);g.appendChild(d)})}
+init();
+</script></body></html>

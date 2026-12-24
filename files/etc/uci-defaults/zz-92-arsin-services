@@ -1,11 +1,11 @@
 #!/bin/sh
-# RT-AC68U_CuRom — LAN File Sharing (ArsinLocalShare, Samba4, FTP, MiniDLNA) & Power Services
+# RT-AC68U_CuRom v2.0 — LAN File Sharing (ArsinLocalShare, Samba4, FTP, MiniDLNA) & 256MB-Tuned Services
 
 # 1. Samba4 (SMB2/SMB3 for Windows, macOS, Android, Smart TV)
 if [ -f /etc/config/samba4 ]; then
 	uci set samba4.@samba[0].name='RT-AC68U-Arsin'
 	uci set samba4.@samba[0].workgroup='WORKGROUP'
-	uci set samba4.@samba[0].description='ASUS RT-AC68U CuRom NAS'
+	uci set samba4.@samba[0].description='ASUS RT-AC68U CuRom v2 NAS'
 	uci set samba4.@samba[0].charset='UTF-8'
 	uci set samba4.@samba[0].enable_extra_tuning='1'
 	uci set samba4.@samba[0].allow_legacy_protocols='0'
@@ -46,7 +46,7 @@ if [ -f /etc/config/minidlna ]; then
 	/etc/init.d/minidlna enable 2>/dev/null || true
 fi
 
-# 3. Aria2 Download Manager (works with AriaNg at http://192.168.1.1/ariang)
+# 3. Aria2 Download Manager (RAM-tuned for 256MB router; works with AriaNg at /ariang)
 if [ -f /etc/config/aria2 ]; then
 	uci set aria2.main.enabled='1'
 	uci set aria2.main.user='root'
@@ -56,14 +56,16 @@ if [ -f /etc/config/aria2 ]; then
 	uci set aria2.main.rpc_listen_port='6800'
 	uci set aria2.main.rpc_auth_method='none'
 	uci set aria2.main.file_allocation='none'
-	uci set aria2.main.max_concurrent_downloads='3'
+	uci set aria2.main.disk_cache='4M'
+	uci set aria2.main.max_concurrent_downloads='2'
+	uci set aria2.main.bt_max_peers='35'
 	uci set aria2.main.split='4'
 	uci set aria2.main.bt_enable_lpd='true'
 	uci commit aria2
 	/etc/init.d/aria2 enable 2>/dev/null || true
 fi
 
-# 4. Web Terminal (ttyd on port 7681)
+# 4. Web Terminal (ttyd on port 7681, LAN-only)
 if [ -f /etc/config/ttyd ]; then
 	uci set ttyd.@ttyd[0].interface='@lan'
 	uci set ttyd.@ttyd[0].port='7681'
@@ -72,9 +74,9 @@ if [ -f /etc/config/ttyd ]; then
 	/etc/init.d/ttyd enable 2>/dev/null || true
 fi
 
-# 5. AdBlock (lightweight network-wide ad blocking)
+# 5. AdBlock — keep OFF by default on first boot so DNS never stalls or eats 50MB RAM; 1-click ON in LuCI
 if [ -f /etc/config/adblock ]; then
-	uci set adblock.global.adb_enabled='1'
+	uci set adblock.global.adb_enabled='0'
 	uci set adblock.global.adb_dns='dnsmasq'
 	uci commit adblock
 fi
@@ -82,12 +84,16 @@ fi
 # 6. vsftpd (FTP server)
 [ -x /etc/init.d/vsftpd ] && /etc/init.d/vsftpd enable 2>/dev/null || true
 
-# 7. ArsinLocalShare Router Edition (port 8080)
-[ -x /etc/init.d/arsinlocalshare ] && /etc/init.d/arsinlocalshare enable 2>/dev/null || true
+# 7. ArsinLocalShare Router Edition (port 8080) — only enable if python3 is present (full/lite variants)
+if [ -x /usr/bin/python3 ] && [ -x /etc/init.d/arsinlocalshare ]; then
+	/etc/init.d/arsinlocalshare enable 2>/dev/null || true
+elif [ -x /etc/init.d/arsinlocalshare ]; then
+	/etc/init.d/arsinlocalshare disable 2>/dev/null || true
+fi
 
-# 8. Enable block-mount fstab auto-mount
+# 8. Prevent block-mount anon_mount racing with our 90-arsin-usb automounter (keep auto_swap=1)
 if [ -f /etc/config/fstab ]; then
-	uci set fstab.@global[0].anon_mount='1'
+	uci set fstab.@global[0].anon_mount='0'
 	uci set fstab.@global[0].anon_swap='1'
 	uci set fstab.@global[0].auto_mount='1'
 	uci set fstab.@global[0].auto_swap='1'

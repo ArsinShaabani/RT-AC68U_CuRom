@@ -67,6 +67,7 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
   <section class="stats">
     <div class="stat"><div class="lbl">⚡ بار پردازنده (CPU Load)</div><div class="val" id="cpuVal">--</div><div class="sub">Dual-Core ARM Cortex-A9</div></div>
     <div class="stat"><div class="lbl">🧠 حافظه رم (RAM)</div><div class="val" id="ramVal">--</div><div class="bar"><i id="ramBar" style="width:0%"></i></div><div class="sub" id="swapSub">ZRAM Swap: --</div></div>
+    <div class="stat"><div class="lbl">📦 حافظه داخلی NAND (/overlay)</div><div class="val" id="ovVal">--</div><div class="bar"><i id="ovBar" style="width:0%"></i></div><div class="sub" id="ovSub">128 MB NAND UBI</div></div>
     <div class="stat"><div class="lbl">💾 حافظه USB متصل</div><div class="val" id="usbVal">--</div><div class="bar"><i id="usbBar" style="width:0%"></i></div><div class="sub" id="usbSub">/mnt/usb</div></div>
     <div class="stat"><div class="lbl">📶 دستگاه‌های متصل (DHCP)</div><div class="val" id="cliVal">--</div><div class="sub" id="upSub">Uptime: --</div></div>
   </section>
@@ -127,6 +128,12 @@ async function poll(){
     document.getElementById('ramVal').textContent = `${(d.mem_used_kb/1024).toFixed(0)} / ${(d.mem_total_kb/1024).toFixed(0)} MB (${ramPct}%)`;
     document.getElementById('ramBar').style.width = ramPct + '%';
     document.getElementById('swapSub').textContent = `ZRAM Swap: ${(d.swap_used_kb/1024).toFixed(0)} / ${(d.swap_total_kb/1024).toFixed(0)} MB`;
+    if(d.overlay && d.overlay.total_kb > 0){
+      const ovPct = Math.round((d.overlay.used_kb/d.overlay.total_kb)*100);
+      document.getElementById('ovVal').textContent = `${(d.overlay.avail_kb/1024).toFixed(1)} MB آزاد`;
+      document.getElementById('ovBar').style.width = ovPct + '%';
+      document.getElementById('ovSub').textContent = `کل قابل نوشتن: ${(d.overlay.total_kb/1024).toFixed(1)} MB (${ovPct}% پر)`;
+    }
     document.getElementById('cliVal').textContent = d.clients + ' دستگاه';
     document.getElementById('upSub').textContent = 'Uptime: ' + fmtUp(d.uptime_sec);
 

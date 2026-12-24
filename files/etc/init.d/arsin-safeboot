@@ -1,0 +1,42 @@
+#!/bin/sh /etc/rc.common
+# RT-AC68U_CuRom v2.0 — Anti-Lockout SafeBoot & Boot-Time USB Automount Guard
+
+START=99
+STOP=10
+
+protect_oom() {
+	local proc="$1"
+	local pid
+	for pid in $(pgrep -f "$proc" 2>/dev/null); do
+		[ -w "/proc/$pid/oom_score_adj" ] && echo -500 > "/proc/$pid/oom_score_adj" 2>/dev/null || true
+	done
+}
+
+mount_existing_usb() {
+	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+		for dev in /dev/sd[a-z][0-9]*; do
+			[ -b "$dev" ] || continue
+			ACTION=add DEVTYPE=partition DEVNAME="$(basename "$dev")" /bin/sh /etc/hotplug.d/block/90-arsin-usb
+			mountpoint -q /mnt/usb 2>/dev/null && break
+		done
+	fi
+}
+
+start() {
+	# 1. Mount any USB drive that was already plugged in at power-on
+	mount_existing_usb
+
+	# 2. Anti-lockout check: guarantee SSH (dropbear) & LuCI/Portals (uhttpd) are alive
+	if ! pgrep -f "dropbear" >/dev/null 2>&1; then
+		/etc/init.d/dropbear restart >/dev/null 2>&1 || true
+	fi
+	if ! pgrep -f "uhttpd" >/dev/null 2>&1; then
+		/etc/init.d/uhttpd restart >/dev/null 2>&1 || true
+	fi
+
+	# 3. Protect critical management daemons from Linux OOM killer on 256MB RAM
+	protect_oom "dropbear"
+	protect_oom "uhttpd"
+	protect_oom "dnsmasq"
+	logger -t arsin-safeboot "RT-AC68U CuRom SafeBoot check passed (SSH/LuCI/DNS OOM-protected)"
+}

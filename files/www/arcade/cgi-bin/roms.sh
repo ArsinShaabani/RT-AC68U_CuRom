@@ -1,5 +1,5 @@
 #!/bin/sh
-# ArsinArcade CGI API — scans USB ROM folders & manages offline EmulatorJS cores
+# ArsinArcade v2.0 CGI API — scans USB ROM folders, detects PS1 BIOS & manages offline EmulatorJS cores
 
 echo "Content-Type: application/json; charset=utf-8"
 echo "Cache-Control: no-store"
@@ -11,10 +11,9 @@ SYNC_LOG="/tmp/arsin_ejs_sync.log"
 SYNC_PID="/tmp/arsin_ejs_sync.pid"
 
 json_escape() {
-	printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+	printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' | tr -d '\r\n'
 }
 
-# Parse query string action
 ACTION=""
 case "$QUERY_STRING" in
 	*action=sync_cores*) ACTION="sync_cores" ;;
@@ -40,22 +39,22 @@ if [ "$ACTION" = "sync_cores" ]; then
 			mkdir -p /tmp/ejs_extract
 			unzip -oq ejs.zip -d /tmp/ejs_extract >>"$SYNC_LOG" 2>&1
 			rm -f ejs.zip
-			if [ -d /tmp/ejs_extract/data ]; then
-				cp -rf /tmp/ejs_extract/data /mnt/usb/arcade/emulatorjs/
+			SUBDIR=$(find /tmp/ejs_extract -maxdepth 2 -type d -name "data" | head -n 1)
+			if [ -n "$SUBDIR" ]; then
+				cp -rf "$SUBDIR" /mnt/usb/arcade/emulatorjs/
+				ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
+				echo "DONE" >> "$SYNC_LOG"
 			else
-				SUBDIR=$(find /tmp/ejs_extract -maxdepth 2 -type d -name "data" | head -n 1)
-				[ -n "$SUBDIR" ] && cp -rf "$SUBDIR" /mnt/usb/arcade/emulatorjs/
+				echo "FAILED: data directory not found inside zip." >> "$SYNC_LOG"
 			fi
 			rm -rf /tmp/ejs_extract
-			ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
-			echo "DONE" >> "$SYNC_LOG"
 		else
 			echo "FAILED: Unable to download EmulatorJS archive (check internet/VPN)." >> "$SYNC_LOG"
 		fi
 		rm -f "$SYNC_PID"
 	) </dev/null >/dev/null 2>&1 &
 	echo $! > "$SYNC_PID"
-	echo '{"ok":true,"running":true,"message":"دانلود هسته‌های آفلاین EmulatorJS روی USB شروع شد (ممکن است ۲ تا ۴ دقیقه طول بکشد)."}'
+	echo '{"ok":true,"running":true,"message":"دانلود هسته‌های آفلاین EmulatorJS روی USB شروع شد (۲ تا ۴ دقیقه)."}'
 	exit 0
 fi
 
@@ -65,7 +64,7 @@ if [ "$ACTION" = "sync_status" ]; then
 	OFFLINE="false"
 	[ -f "$EJS_LOCAL" ] && OFFLINE="true"
 	LAST_LINE=""
-	[ -f "$SYNC_LOG" ] && LAST_LINE=$(tail -n 1 "$SYNC_LOG" | tr -d '\r\n')
+	[ -f "$SYNC_LOG" ] && LAST_LINE=$(tail -n 1 "$SYNC_LOG")
 	printf '{"ok":true,"running":%s,"offline_ready":%s,"log":"%s"}\n' "$RUNNING" "$OFFLINE" "$(json_escape "$LAST_LINE")"
 	exit 0
 fi
@@ -76,7 +75,15 @@ mountpoint -q /mnt/usb 2>/dev/null && USB_MOUNTED="true"
 OFFLINE_READY="false"
 [ -f "$EJS_LOCAL" ] && OFFLINE_READY="true"
 
-printf '{"ok":true,"usb_mounted":%s,"offline_cores":%s,"systems":{' "$USB_MOUNTED" "$OFFLINE_READY"
+PSX_BIOS=""
+for b in scph5501.bin SCPH5501.BIN scph1001.bin SCPH1001.BIN psxonpsp660.bin; do
+	if [ -f "$ROM_ROOT/psx/$b" ]; then
+		PSX_BIOS="$b"
+		break
+	fi
+done
+
+printf '{"ok":true,"usb_mounted":%s,"offline_cores":%s,"psx_bios":"%s","systems":{' "$USB_MOUNTED" "$OFFLINE_READY" "$(json_escape "$PSX_BIOS")"
 
 FIRST_SYS=1
 for SYS in nes snes sega gba gb psx n64 atari2600; do
@@ -90,14 +97,14 @@ for SYS in nes snes sega gba gb psx n64 atari2600; do
 			[ -f "$F" ] || continue
 			NAME=$(basename "$F")
 			case "$NAME" in
-				.*|README*|readme*) continue ;;
+				.*|README*|readme*|scph*.bin|SCPH*.BIN|psxonpsp*.bin) continue ;;
 			esac
 			SIZE=$(wc -c < "$F" 2>/dev/null | tr -d ' ')
 			[ -z "$SIZE" ] && SIZE=0
 			[ "$FIRST_FILE" -eq 0 ] && printf ','
 			FIRST_FILE=0
 			ESC_NAME=$(json_escape "$NAME")
-			printf '{"name":"%s","size":%s,"url":"usb-roms/%s/%s"}' "$ESC_NAME" "$SIZE" "$SYS" "$ESC_NAME"
+			printf '{"name":"%s","size":%s}' "$ESC_NAME" "$SIZE"
 		done
 	fi
 	printf ']'

@@ -1,7 +1,8 @@
 #!/bin/sh
-# RT-AC68U_CuRom — System, Timezone, Theme, ZRAM, Local DNS & Web Portals
+# RT-AC68U_CuRom v2.0 — System, Timezone, Theme, ZRAM, Local DNS & Web Portals
+# Prefixed with zz- so it executes AFTER all package uci-defaults (PassWall2, Argon, etc.)
 
-# 1. Hostname & Tehran Timezone
+# 1. Hostname, Tehran Timezone & ZRAM (128 MB lz4 compressed swap on 256 MB RAM)
 uci set system.@system[0].hostname='RT-AC68U-Arsin'
 uci set system.@system[0].zonename='Asia/Tehran'
 uci set system.@system[0].timezone='<+0330>-3:30'
@@ -15,7 +16,7 @@ if [ -d /www/luci-static/argon ]; then
 	uci commit luci
 fi
 
-# 3. Friendly local DNS names via dnsmasq
+# 3. Friendly local DNS names via dnsmasq (without altering LAN IP or DHCP pool)
 LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.1.1")
 for DOM in arsin.lan hub.lan share.lan arcade.lan games.lan router.lan dl.lan; do
 	uci -q del_list dhcp.@dnsmasq[0].address="/$DOM/$LAN_IP"
@@ -24,6 +25,7 @@ done
 uci commit dhcp
 
 # 4. Configure dedicated uhttpd instances for ArsinHub (:8888) and ArsinArcade (:8090)
+# Never modifies uhttpd.main (port 80/443 LuCI) so LuCI admin access is 100% preserved!
 uci -q delete uhttpd.arsinhub
 uci set uhttpd.arsinhub=uhttpd
 uci add_list uhttpd.arsinhub.listen_http='0.0.0.0:8888'
@@ -51,16 +53,20 @@ uci set uhttpd.arcade.network_timeout='60'
 uci commit uhttpd
 
 # 5. Prepare base directories & Arcade USB symlinks
-mkdir -p /srv/share /srv/guest /tmp/arsin_guest_temp /mnt/usb /etc/arsinlocalshare
+mkdir -p /srv/share /srv/guest /tmp/arsin_guest_temp /mnt/usb /etc/arsinlocalshare /var/run/vsftpd
 ln -sfn /mnt/usb/roms /www/arcade/usb-roms
 ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
 
 # 6. Preserve ArsinLocalShare & custom configs across OpenWrt sysupgrade
 grep -q '^/etc/arsinlocalshare/' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/arsinlocalshare/' >> /etc/sysupgrade.conf
 grep -q '^/etc/vsftpd.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/vsftpd.conf' >> /etc/sysupgrade.conf
+grep -q '^/etc/sysctl.d/99-arsin-memory.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/sysctl.d/99-arsin-memory.conf' >> /etc/sysupgrade.conf
 
-# 7. Ensure scripts are executable
-chmod +x /etc/init.d/arsinlocalshare /usr/bin/arsin-ctl /etc/hotplug.d/block/90-arsin-usb \
-	/www/arsinhub/cgi-bin/status.sh /www/arcade/cgi-bin/roms.sh 2>/dev/null || true
+# 7. Ensure scripts are executable and enable safeboot guard
+chmod +x /etc/init.d/arsinlocalshare /etc/init.d/arsin-safeboot /usr/bin/arsin-ctl \
+	/etc/hotplug.d/block/90-arsin-usb /www/arsinhub/cgi-bin/status.sh \
+	/www/arcade/cgi-bin/roms.sh 2>/dev/null || true
+
+[ -x /etc/init.d/arsin-safeboot ] && /etc/init.d/arsin-safeboot enable 2>/dev/null || true
 
 exit 0

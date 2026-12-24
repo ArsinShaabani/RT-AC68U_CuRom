@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tic-Tac-Toe AI</title>
+<style>body{margin:0;background:#070b17;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:14px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{padding:8px 14px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;cursor:pointer;font-weight:700}
+.board{display:grid;grid-template-columns:repeat(3,96px);gap:10px;background:#11182c;padding:14px;border-radius:18px;border:2px solid #38bdf8}
+.cell{width:96px;height:96px;border-radius:14px;background:#1e293b;display:grid;place-items:center;font-size:2.6rem;font-weight:900;cursor:pointer;user-select:none}
+.cell.x{color:#38bdf8}.cell.o{color:#f43f5e}
+</style></head><body>
+<div class="bar"><button id="mBtn" onclick="twoP=!twoP;this.textContent=twoP?'حالت: ۲ نفره':'حالت: مقابل AI شکست‌ناپذیر';reset()">حالت: مقابل AI شکست‌ناپذیر</button><button onclick="reset()">شروع مجدد</button></div>
+<div id="msg" style="font-weight:700;color:#7dd3fc">نوبت X (شما)</div>
+<div class="board" id="b"></div>
+<script>
+const W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let brd,turn,over,twoP=false;
+function winner(a){for(const[i,j,k]of W)if(a[i]&&a[i]===a[j]&&a[i]===a[k])return a[i];return a.every(Boolean)?'T':null}
+function mm(a,isMax){
+  const w=winner(a);if(w==='O')return 10;if(w==='X')return -10;if(w==='T')return 0;
+  let best=isMax?-99:99;
+  for(let i=0;i<9;i++)if(!a[i]){a[i]=isMax?'O':'X';const s=mm(a,!isMax);a[i]='';best=isMax?Math.max(best,s):Math.min(best,s)}
+  return best;
+}
+function aiMove(){
+  let best=-99,idx=-1;
+  for(let i=0;i<9;i++)if(!brd[i]){brd[i]='O';const s=mm(brd,false);brd[i]='';if(s>best){best=s;idx=i}}
+  if(idx>=0)play(idx,true);
+}
+function play(i,fromAi=false){
+  if(over||brd[i])return;
+  brd[i]=turn;
+  const w=winner(brd);
+  if(w){over=true;document.getElementById('msg').textContent=w==='T'?'🤝 مساوی!':`🏆 برنده: ${w}`;render();return}
+  turn=turn==='X'?'O':'X';
+  document.getElementById('msg').textContent=`نوبت ${turn}`;
+  render();
+  if(!twoP&&turn==='O'&&!fromAi)setTimeout(aiMove,180);
+}
+function render(){const b=document.getElementById('b');b.innerHTML='';brd.forEach((v,i)=>{const d=document.createElement('div');d.className='cell '+(v?v.toLowerCase():'');d.textContent=v;d.onclick=()=>play(i);b.appendChild(d)})}
+function reset(){brd=Array(9).fill('');turn='X';over=false;document.getElementById('msg').textContent='نوبت X (شما)';render()}
+reset();
+</script></body></html>

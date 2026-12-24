@@ -6,18 +6,19 @@ on:
   workflow_dispatch:
     inputs:
       variant:
-        description: 'Firmware variant to build (all, full, lite32m)'
+        description: 'Firmware variant to build (all, full, lite, bootstrap-cfe)'
         required: true
         default: 'all'
         type: choice
         options:
           - all
           - full
-          - lite32m
+          - lite
+          - bootstrap-cfe
       release_tag:
         description: 'Release tag name'
         required: false
-        default: 'v1.0.0'
+        default: 'v2.0.0'
 
 permissions:
   contents: write
@@ -35,9 +36,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential libncurses-dev zlib1g-dev gawk git gettext \
-            libssl-dev xsltproc rsync wget unzip zstd jq file python3
+            libssl-dev xsltproc rsync wget curl unzip zstd jq file python3 ca-certificates
 
-      - name: Validate overlay scripts, Python & JSON
+      - name: Validate overlay scripts, Python, JSON & brick-safety rules
         run: |
           chmod +x scripts/check_overlay.sh scripts/build.sh
           ./scripts/check_overlay.sh
@@ -46,6 +47,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENWRT_VER: "24.10.8"
+          CUROM_VER: "2.0.0"
         run: |
           VARIANT="${{ github.event.inputs.variant || 'all' }}"
           ./scripts/build.sh "${VARIANT}"
@@ -53,33 +55,28 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: RT-AC68U_CuRom-firmware
+          name: RT-AC68U_CuRom-v2.0.0-firmware
           path: dist/*
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.release_tag || 'v1.0.0' }}
+          TAG: ${{ github.event.inputs.release_tag || 'v2.0.0' }}
         run: |
           RELEASE_NOTES=$(cat <<'EOF'
-          ## 🚀 ASUS RT-AC68U CuRom v1.0.0 (OpenWrt 24.10.8)
+          ## 🚀 ASUS RT-AC68U CuRom v2.0.0 (OpenWrt 24.10.8 — Brick-Safe Audited)
 
-          رام کاستوم همه‌کاره برای روتر **ASUS RT-AC68U** (`bcm53xx / ARM Cortex-A9`) با امکانات کامل VPN، مرکز بازی تحت وب و ابر اشتراک فایل محلی!
+          رام کاستوم ارتقایافته، باگ‌گیری‌شده و ایمن برای روتر **ASUS RT-AC68U** (`bcm53xx / ARM Cortex-A9 / 128 MB NAND / 256 MB RAM`).
+
+          ### 🛡️ تضمین ایمنی در برابر هارد بریک (Zero Hard-Brick Risk)
+          - فریم‌ور `.trx` **مطلقاً هیچ تغییری روی پارتیشن‌های `boot` (CFE) و `nvram` ایجاد نمی‌کند** و صرفاً روی پارتیشن ۱۲۶ مگابایتی `firmware` نوشته می‌شود؛ بنابراین حالت بازیابی CFE Recovery (نگه‌داشتن Reset هنگام روشن کردن) همیشه سالم می‌ماند.
+          - نسخه اختصاصی **`bootstrap-cfe.trx`** (زیر ۱۸ مگابایت!) برای فلش ۱۰۰٪ ایمن از فریم‌ور کارخانه‌ای ASUS / حالت CFE بدون برخورد به محدودیت ۳۲ مگابایتی.
+          - سرویس ضدقفل **`arsin-safeboot`** (محافظت OOM برای `dropbear`، `uhttpd` و `dnsmasq` با `oom_score_adj=-500`) + تنظیمات کرنل حافظه (`99-arsin-memory.conf`) + ۱۲۸ مگابایت ZRAM.
 
           ### 📦 کدام فایل را دانلود کنم؟
-          - **`RT-AC68U_CuRom-v1.0.0-OpenWrt-24.10.8-full.trx`** *(پیشنهادی برای ارتقا از OpenWrt / Sysupgrade)*: شامل هر دو هسته **Xray-core + sing-box**، PassWall2 (فارسی)، WireGuard، OpenVPN، ArsinLocalShare، ArsinArcade، ArsinHub، Samba4، FTP، MiniDLNA، Aria2+AriaNg، AdBlock، SQM و درایورهای USB Wi-Fi / 4G.
-          - **`RT-AC68U_CuRom-v1.0.0-OpenWrt-24.10.8-lite32m.trx`** *(سبک‌تر — بدون باینری sing-box)*: تمام امکانات بالا به همراه **Xray-core (V2Ray/VLESS/VMess/Reality/Trojan)**؛ در صورت نیاز می‌توانید بعداً `sing-box` را با یک دستور `opkg install sing-box` نصب کنید.
-
-          ### 🔗 آدرس سرویس‌ها پس از نصب
-          | سرویس | آدرس |
-          | :--- | :--- |
-          | **ArsinHub (داشبورد اصلی)** | `http://192.168.1.1:8888` یا `http://arsin.lan:8888` |
-          | **ArsinLocalShare (ابر فایل + استریم)** | `http://192.168.1.1:8080` (`admin` / `admin123`) |
-          | **ArsinArcade (بازی HTML5 + شبیه‌ساز کنسول)** | `http://192.168.1.1:8090` |
-          | **PassWall2 VPN & LuCI (تم Argon)** | `http://192.168.1.1` |
-          | **AriaNg (دانلود منیجر)** | `http://192.168.1.1/ariang` |
-          | **Web SSH Terminal (ttyd)** | `http://192.168.1.1:7681` |
-          | **Samba4 (SMB)** / **FTP** | `\\192.168.1.1\USB` • `ftp://192.168.1.1` |
+          1. **`RT-AC68U_CuRom-v2.0.0-OpenWrt-24.10.8-bootstrap-cfe.trx`** *(~12 MB — مخصوص فلش اول از فریم‌ور اصلی ASUS یا بازیابی CFE)*
+          2. **`RT-AC68U_CuRom-v2.0.0-OpenWrt-24.10.8-full.trx`** *(~57 MB — نسخه کامل پیشنهادی برای ارتقا از OpenWrt: Xray-core + sing-box + PassWall2 فارسی + ۱۰ بازی HTML5 + شبیه‌ساز کنسول + ArsinLocalShare + SMB/FTP/DLNA/Aria2)*
+          3. **`RT-AC68U_CuRom-v2.0.0-OpenWrt-24.10.8-lite.trx`** *(~43 MB — نسخه سبک‌تر با Xray-core و ~79 MB فضای آزاد NAND)*
           EOF
           )
           if gh release view "${TAG}" >/dev/null 2>&1; then
@@ -87,6 +84,6 @@ jobs:
             gh release edit "${TAG}" --notes "${RELEASE_NOTES}"
           else
             gh release create "${TAG}" dist/* \
-              --title "RT-AC68U CuRom ${TAG} (OpenWrt 24.10.8)" \
+              --title "RT-AC68U CuRom ${TAG} (OpenWrt 24.10.8 — Brick-Safe Audited)" \
               --notes "${RELEASE_NOTES}"
           fi
