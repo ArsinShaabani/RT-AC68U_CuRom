@@ -1,0 +1,46 @@
+#!/bin/sh
+# RT-AC68U_CuRom v4.5 — Automatic Router Configuration Backup to USB SSD
+# Saves OpenWrt sysupgrade config archive to /mnt/usb/Backups/ and prunes old copies (keeps latest 10)
+
+. /usr/lib/arsin-common.sh
+
+JSON_MODE=0
+[ "${1:-}" = "--json" ] && JSON_MODE=1
+
+if ! is_mounted "/mnt/usb"; then
+	if [ "$JSON_MODE" -eq 1 ]; then
+		echo '{"ok":false,"error":"USB SSD not mounted at /mnt/usb"}'
+	else
+		logger -t arsin-backup "Skipped backup: /mnt/usb not mounted"
+	fi
+	exit 1
+fi
+
+BDIR="/mnt/usb/Backups"
+mkdir -p "$BDIR" 2>/dev/null || true
+
+STAMP="$(date +%Y%m%d-%H%M%S)"
+OUT="${BDIR}/rt-ac68u-backup-${STAMP}.tar.gz"
+
+if sysupgrade -b "$OUT" >/dev/null 2>&1 && [ -s "$OUT" ]; then
+	SIZE_KB=$(du -k "$OUT" 2>/dev/null | awk '{print $1}')
+	# Prune older backups, keep newest 10
+	ls -1t "${BDIR}"/rt-ac68u-backup-*.tar.gz 2>/dev/null | awk 'NR>10' | while read -r OLD; do
+		rm -f "$OLD" 2>/dev/null || true
+	done
+	COUNT=$(ls -1 "${BDIR}"/rt-ac68u-backup-*.tar.gz 2>/dev/null | wc -l)
+	logger -t arsin-backup "Saved router config backup: $OUT (${SIZE_KB} KB, total=${COUNT})"
+	if [ "$JSON_MODE" -eq 1 ]; then
+		printf '{"ok":true,"file":"%s","size_kb":%s,"count":%s}\n' "$(basename "$OUT")" "${SIZE_KB:-0}" "${COUNT:-1}"
+	else
+		echo "Backup saved: $OUT (${SIZE_KB} KB)"
+	fi
+	exit 0
+else
+	rm -f "$OUT" 2>/dev/null || true
+	logger -t arsin-backup "Backup failed for $OUT"
+	if [ "$JSON_MODE" -eq 1 ]; then
+		echo '{"ok":false,"error":"sysupgrade backup failed"}'
+	fi
+	exit 1
+fi

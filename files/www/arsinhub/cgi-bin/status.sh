@@ -139,6 +139,10 @@ ls /sys/class/ieee80211/phy* >/dev/null 2>&1 && SVC_WIFI="true"
 SVC_DNSMASQ=$(is_running "dnsmasq")
 SVC_PXE="false"
 [ "$SVC_DNSMASQ" = "true" ] && [ "$(uci -q get dhcp.@dnsmasq[0].enable_tftp 2>/dev/null)" = "1" ] && [ -f /srv/tftp/wimboot ] && SVC_PXE="true"
+SVC_NFS="false"
+if [ -d /proc/fs/nfsd ] && command -v exportfs >/dev/null 2>&1; then
+	SVC_NFS="true"
+fi
 SVC_FTP=$(is_running "vsftpd")
 SVC_DLNA=$(is_running "minidlnad")
 SVC_ARIA2=$(is_running "aria2c")
@@ -146,8 +150,15 @@ SVC_TTYD=$(is_running "ttyd")
 SVC_ADBLOCK="false"
 [ "$(uci -q get adblock.global.adb_enabled 2>/dev/null)" = "1" ] && SVC_ADBLOCK="true"
 
-CUROM_VER="2.0.0"
-[ "$SVC_WIFI" = "true" ] && CUROM_VER="4.1.0-WiFi-PXE"
+BACKUP_COUNT=0
+BACKUP_LAST=""
+if [ -d /mnt/usb/Backups ]; then
+	BACKUP_COUNT=$(ls -1 /mnt/usb/Backups/rt-ac68u-backup-*.tar.gz 2>/dev/null | wc -l)
+	BACKUP_LAST=$(ls -1t /mnt/usb/Backups/rt-ac68u-backup-*.tar.gz 2>/dev/null | head -n 1)
+	[ -n "$BACKUP_LAST" ] && BACKUP_LAST=$(json_escape "$(basename "$BACKUP_LAST")")
+fi
+
+CUROM_VER="4.5.0-WiFi-PXE-Pro"
 
 cat <<EOF
 {
@@ -189,11 +200,16 @@ cat <<EOF
     "pxe_netboot": $SVC_PXE,
     "arsinlocalshare": $SVC_SHARE,
     "samba4": $SVC_SMB,
+    "nfs": $SVC_NFS,
     "vsftpd": $SVC_FTP,
     "minidlna": $SVC_DLNA,
     "aria2": $SVC_ARIA2,
     "ttyd": $SVC_TTYD,
     "adblock": $SVC_ADBLOCK
+  },
+  "backup": {
+    "count": ${BACKUP_COUNT:-0},
+    "latest": "$BACKUP_LAST"
   }
 }
 EOF

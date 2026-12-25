@@ -93,9 +93,10 @@ if [ "$ACTION" = "add" ]; then
 			"$SW_DIR" "$DRV_DIR" "$TLS_DIR" 2>/dev/null || true
 
 		# Auto-deploy Windows Post-Install & Diagnostics script into Tools folder
-		if [ -f /www/pxe/tools/ArsinShop_PostInstall.bat ] && [ ! -f "$TLS_DIR/ArsinShop_PostInstall.bat" ]; then
+		if [ -f /www/pxe/tools/ArsinShop_PostInstall.bat ]; then
 			cp -f /www/pxe/tools/ArsinShop_PostInstall.bat "$TLS_DIR/ArsinShop_PostInstall.bat" 2>/dev/null || true
 		fi
+		mkdir -p /mnt/usb/Backups 2>/dev/null || true
 
 		# Canonical symlinks for web portals (uhttpd)
 		ln -sfn "$ROMS_DIR" /www/arcade/usb-roms
@@ -134,7 +135,12 @@ if [ "$ACTION" = "add" ]; then
 		elif [ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd enabled 2>/dev/null; then
 			/etc/init.d/ksmbd restart 2>/dev/null || true
 		fi
+		[ -x /etc/init.d/nfsd ] && /etc/init.d/nfsd reload 2>/dev/null || true
 		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
+		# Create initial automatic router config backup on SSD if none exists yet
+		if [ -x /usr/bin/arsin-backup ] && ! ls /mnt/usb/Backups/rt-ac68u-backup-*.tar.gz >/dev/null 2>&1; then
+			/usr/bin/arsin-backup >/dev/null 2>&1 &
+		fi
 	fi
 elif [ "$ACTION" = "remove" ]; then
 	CUR_DEV=$(cat "$STATE_FILE" 2>/dev/null || echo "")

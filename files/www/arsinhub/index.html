@@ -91,6 +91,7 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
         <option value="y2k-chrome">⚡ HyperChrome</option>
         <option value="bento-grid">☀️ Kinetic Bento</option>
       </select>
+      <button id="backupBtn" onclick="runBackupNow()" class="pill" style="cursor:pointer;background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.4);color:#7dd3fc">💾 بکاپ فوری روی SSD</button>
       <span class="pill" id="vpnPill">🔒 VPN: بررسی...</span>
       <span class="pill" id="usbPill">💾 USB: بررسی...</span>
     </div>
@@ -118,7 +119,21 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
 </div>
 
 <script>
-const H = location.hostname || '192.168.1.1';
+const H = location.hostname || '192.168.50.1';
+async function runBackupNow(){
+  const btn = document.getElementById('backupBtn');
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ در حال بکاپ...';
+  try{
+    const r = await fetch('cgi-bin/backup.sh', {cache:'no-store'});
+    const j = await r.json();
+    btn.textContent = j.ok ? `✅ بکاپ ذخیره شد (${j.size_kb} KB)` : `⚠️ ${j.error||'خطا'}`;
+    setTimeout(()=>{ btn.textContent = orig; btn.disabled = false; poll(); }, 3500);
+  }catch(e){
+    btn.textContent = '⚠️ خطای اتصال';
+    setTimeout(()=>{ btn.textContent = orig; btn.disabled = false; }, 3000);
+  }
+}
 function setAetheriaTheme(t){
   document.documentElement.setAttribute('data-theme', t);
   try{ localStorage.setItem('aetheria_theme', t); }catch(e){}
@@ -221,12 +236,14 @@ async function poll(){
       ['WireGuard', d.vpn.wireguard_up],
       ['OpenVPN', d.vpn.openvpn_running],
       ['ArsinLocalShare (:8080)', d.services.arsinlocalshare],
-      ['SMB3 NAS (ksmbd/Samba)', d.services.samba4],
+      ['Samba 4 SMB3 (PXE + NAS)', d.services.samba4],
+      ['NFS Server (Ubuntu Zero-RAM)', !!d.services.nfs],
       ['vsftpd (FTP)', d.services.vsftpd],
       ['MiniDLNA (TV Stream)', d.services.minidlna],
       ['Aria2 Downloader', d.services.aria2],
       ['Web Terminal (ttyd)', d.services.ttyd],
-      ['AdBlock DNS', d.services.adblock]
+      ['AdBlock DNS', d.services.adblock],
+      ['بکاپ خودکار SSD (' + ((d.backup && d.backup.count) || 0) + ' نسخه)', !!(d.backup && d.backup.count > 0)]
     ];
     document.getElementById('svcGrid').innerHTML = svcs.map(([n,on])=>`
       <div class="svc"><span>${n}</span><span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:${on?'#86efac':'#94a3b8'}"><i class="dot ${on?'on':''}"></i>${on?'فعال':'آماده'}</span></div>

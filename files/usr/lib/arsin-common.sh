@@ -3,9 +3,9 @@
 
 get_lan_ip() {
 	local ip
-	ip=$(uci -q get network.lan.ipaddr 2>/dev/null || echo "192.168.1.1")
+	ip=$(uci -q get network.lan.ipaddr 2>/dev/null || echo "192.168.50.1")
 	ip="${ip%%/*}"
-	[ -n "$ip" ] && echo "$ip" || echo "192.168.1.1"
+	[ -n "$ip" ] && echo "$ip" || echo "192.168.50.1"
 }
 
 is_mounted() {

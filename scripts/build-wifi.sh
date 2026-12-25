@@ -6,7 +6,7 @@ set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-CUROM_VER="${CUROM_VER:-4.1.0-WiFi-PXE}"
+CUROM_VER="${CUROM_VER:-4.5.0-WiFi-PXE-Pro}"
 PR_NUM="${PR_NUM:-26717}"
 JOBS="${JOBS:-$(nproc)}"
 
@@ -59,7 +59,7 @@ find "${OPENWRT_DIR}/files" -name "*.pyc" -delete
 find "${OPENWRT_DIR}/files/etc" "${OPENWRT_DIR}/files/usr/bin" "${OPENWRT_DIR}/files/usr/lib" \
      "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin" "${OPENWRT_DIR}/files/www/arcade/cgi-bin" \
      "${OPENWRT_DIR}/files/www/pxe/cgi-bin" "${OPENWRT_DIR}/files/opt/arsinlocalshare" \
-  -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -name "*.ipxe" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" -o -name "arsin-pxe-mount" \) \
+  -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -name "*.template" -o -name "*.ipxe" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" -o -name "arsin-pxe-mount" -o -name "arsin-backup" \) \
   -exec sed -i 's/\r$//' {} +
 
 chmod 0755 \
@@ -72,8 +72,10 @@ chmod 0755 \
   "${OPENWRT_DIR}/files/etc/hotplug.d/block/90-arsin-usb" \
   "${OPENWRT_DIR}/files/usr/bin/arsin-ctl" \
   "${OPENWRT_DIR}/files/usr/bin/arsin-pxe-mount" \
+  "${OPENWRT_DIR}/files/usr/bin/arsin-backup" \
   "${OPENWRT_DIR}/files/opt/arsinlocalshare/arsinlocalshare_daemon.py" \
   "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \
+  "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin/backup.sh" \
   "${OPENWRT_DIR}/files/www/arcade/cgi-bin/roms.sh" \
   "${OPENWRT_DIR}/files/www/pxe/cgi-bin/boot.ipxe" \
   "${OPENWRT_DIR}/files/www/pxe/cgi-bin/winpe-script.sh" \
@@ -94,6 +96,10 @@ for sym in \
   "CONFIG_PACKAGE_xray-core=y" \
   "CONFIG_PACKAGE_sing-box=y" \
   "CONFIG_PACKAGE_python3-light=y" \
+  "CONFIG_PACKAGE_samba4-server=y" \
+  "CONFIG_PACKAGE_samba4-utils=y" \
+  "CONFIG_PACKAGE_nfs-kernel-server=y" \
+  "CONFIG_PACKAGE_kmod-fs-nfsd=y" \
   "CONFIG_PACKAGE_kmod-loop=y" \
   "CONFIG_PACKAGE_kmod-fs-isofs=y" \
   "CONFIG_PACKAGE_kmod-fs-udf=y" \

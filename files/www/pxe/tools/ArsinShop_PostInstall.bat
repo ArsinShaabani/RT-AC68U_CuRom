@@ -1,8 +1,9 @@
 @echo off
 chcp 65001 >nul
-title ArsinShop Post-Install & Hardware Diagnostics Toolkit (ASUS RT-AC68U v4.2)
+title ArsinShop Post-Install & Hardware Diagnostics Toolkit (ASUS RT-AC68U v4.5)
 color 0B
-set ROUTER_IP=192.168.1.1
+set ROUTER_IP=192.168.50.1
+for /f "tokens=3" %%G in ('route print 0.0.0.0 2^>nul ^| findstr /C:" 0.0.0.0 "') do set ROUTER_IP=%%G
 set SMB_USER=WORKGROUP\arsin
 set SMB_PASS=arsin123
 

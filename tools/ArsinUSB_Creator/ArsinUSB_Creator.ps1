@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 <#
-  ArsinUSB Creator v4.2 — 1-Click USB / SSD Setup Wizard for RT-AC68U_CuRom
+  ArsinUSB Creator v4.5 — 1-Click USB / SSD Setup Wizard for RT-AC68U_CuRom
   AETHERIA Aurora Neural Dark UI (Zero external dependencies, built-in Windows Forms)
   Supports both Interactive GUI and silent CLI mode:
     .\ArsinUSB_Creator.ps1 -TargetDrive "E:" -Silent
@@ -112,7 +112,7 @@ function Invoke-UsbInstall {
         & $OnProgress 20 "✅ ساختار کامل پوشه‌های روتر (PXE, Roms, Software, Drivers, Tools, Share) ساخته شد."
     }
 
-    # 2. Copy Offline EmulatorJS v4.2.3 Engine + All 18 WASM Cores (9 Consoles)
+    # 2. Copy Offline EmulatorJS v4.5.3 Engine + All 18 WASM Cores (9 Consoles)
     if ($DoEmulator) {
         $srcEjs = Join-Path $PayloadDir 'emulatorjs\data'
         $dstEjs = Join-Path $root 'arcade\emulatorjs\data'
@@ -160,7 +160,7 @@ function Invoke-UsbInstall {
     if ($DoReadmes) {
         Write-Utf8File (Join-Path $root 'README_ArsinCuRom.txt') @"
 ========================================================================
-  ASUS RT-AC68U CuRom v4.2 — راهنمای پوشه‌های USB / SSD روتر
+  ASUS RT-AC68U CuRom v4.5 — راهنمای پوشه‌های USB / SSD روتر
 ========================================================================
 
 1. PXE\windows\  -> فایل‌های ISO ویندوز ۷/۱۰/۱۱ (بدون نیاز به اکسترکت!) یا پوشه اکسترکت‌شده
@@ -172,14 +172,14 @@ function Invoke-UsbInstall {
 7. Tools\        -> ابزارهای تعمیرات + ArsinShop_PostInstall.bat + تبدیل‌کننده PS1 به CHD (درایو T:)
 8. shared\       -> پوشه اشتراک فایل شبکه محلی (ArsinLocalShare :8080 و Samba/FTP)
 9. downloads\    -> محل ذخیره دانلودهای شبانه Aria2 / AriaNg
-10. arcade\      -> هسته‌های ۱۰۰٪ آفلاین شبیه‌ساز کنسول (EmulatorJS v4.2.3) — حذف نکنید!
+10. arcade\      -> هسته‌های ۱۰۰٪ آفلاین شبیه‌ساز کنسول (EmulatorJS v4.5.3) — حذف نکنید!
 
 آدرس پنل‌ها بعد از اتصال به پورت USB 3.0 روتر:
-  • داشبورد اصلی (ArsinHub)      : http://192.168.1.1:8888/
-  • ایستگاه PXE و تعمیرات        : http://192.168.1.1:8095/
-  • ابر خصوصی (ArsinLocalShare)  : http://192.168.1.1:8080/
-  • مرکز بازی (ArsinArcade)      : http://192.168.1.1:8090/
-  • دسترسی SMB3 ویندوز ۱۰/۱۱     : \\192.168.1.1\USB  (User: arsin | Pass: arsin123)
+  • داشبورد اصلی (ArsinHub)      : http://192.168.50.1:8888/
+  • ایستگاه PXE و تعمیرات        : http://192.168.50.1:8095/
+  • ابر خصوصی (ArsinLocalShare)  : http://192.168.50.1:8080/
+  • مرکز بازی (ArsinArcade)      : http://192.168.50.1:8090/
+  • دسترسی SMB3 ویندوز ۱۰/۱۱     : \\192.168.50.1\USB  (User: arsin | Pass: arsin123)
 "@
         Write-Utf8File (Join-Path $root 'PXE\windows\README.txt') "فایل‌های ISO ویندوز 7 / 10 / 11 (بدون نیاز به اکسترکت) یا پوشه اکسترکت‌شده ویندوز را اینجا کپی کنید.`nمنوی بوت شبکه ArsinPXE به‌صورت خودکار آنها را شناسایی و اجرا می‌کند."
         Write-Utf8File (Join-Path $root 'PXE\winpe\README.txt') "فایل‌های .iso یا .wim ابزارهای نجات (Strelec, Hiren's PE, Active Password Changer) را اینجا کپی کنید."
@@ -212,7 +212,7 @@ $txtMain  = [System.Drawing.Color]::FromArgb(248, 250, 252)
 $txtMuted = [System.Drawing.Color]::FromArgb(148, 163, 184)
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "ArsinUSB Creator v4.2 — سازنده هوشمند USB / SSD برای RT-AC68U CuRom"
+$form.Text = "ArsinUSB Creator v4.5 — سازنده هوشمند USB / SSD برای RT-AC68U CuRom"
 $form.Size = New-Object System.Drawing.Size(660, 620)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedSingle'
@@ -231,7 +231,7 @@ $hdr.BackColor = $cardBg
 $form.Controls.Add($hdr)
 
 $lblTitle = New-Object System.Windows.Forms.Label
-$lblTitle.Text = "⚡ ArsinUSB Creator v4.2 — آماده‌ساز تک‌کلیکه فلش / SSD روتر"
+$lblTitle.Text = "⚡ ArsinUSB Creator v4.5 — آماده‌ساز تک‌کلیکه فلش / SSD روتر"
 $lblTitle.Font = New-Object System.Drawing.Font('Tahoma', 12, [System.Drawing.FontStyle]::Bold)
 $lblTitle.ForeColor = $cyan
 $lblTitle.Location = New-Object System.Drawing.Point(14, 12)
@@ -312,7 +312,7 @@ function New-OptCheck([string]$text, [int]$y) {
 }
 
 $cbFolders = New-OptCheck "📁 ساختار کامل پوشه‌ها (PXE, Roms, Software, Drivers, Tools, shared, downloads, guest)" 36
-$cbEjs     = New-OptCheck "🎮 موتور ۱۰۰٪ آفلاین EmulatorJS v4.2.3 + تمام ۱۸ هسته کنسول (PS1, Sega, NES, SNES, GBA, N64...)" 61
+$cbEjs     = New-OptCheck "🎮 موتور ۱۰۰٪ آفلاین EmulatorJS v4.5.3 + تمام ۱۸ هسته کنسول (PS1, Sega, NES, SNES, GBA, N64...)" 61
 $cbBios    = New-OptCheck "💿 بایوس متن‌باز رسمی پلی‌استیشن ۱ (openbios.bin در Roms\psx)" 86
 $cbShop    = New-OptCheck "🧰 ابزار تعمیرات و نصب نرم‌افزار مغازه (ArsinShop_PostInstall.bat در Tools)" 111
 $cbChd     = New-OptCheck "⚡ مبدل بازی‌های PS1 به فرمت فشرده .CHD (chdman.exe + اسکریپت تک‌کلیکه)" 136

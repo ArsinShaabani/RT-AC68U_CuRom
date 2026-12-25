@@ -3,7 +3,7 @@
 
 return view.extend({
 	render: function() {
-		var host = window.location.hostname || '192.168.1.1';
+		var host = window.location.hostname || '192.168.50.1';
 		var items = [
 			{ title: '🖥️ ArsinPXE & Repair Shop Station', desc: 'بوت شبکه PXE (BIOS + UEFI) برای نصب ویندوز/لینوکس از SSD + آرشیو نرم‌افزار و درایورهای مغازه', url: 'http://' + host + ':8095/' },
 			{ title: '⚡ ArsinHub Dashboard', desc: 'مرکز کنترل یکپارچه روتر با نمایش زنده CPU/RAM/USB/Wi-Fi و وضعیت سرویس‌ها', url: 'http://' + host + ':8888/' },

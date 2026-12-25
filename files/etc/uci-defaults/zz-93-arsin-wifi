@@ -40,15 +40,15 @@ for ifc in $IFACES; do
 	dev=$(uci -q get "wireless.$ifc.device")
 	band=$(uci -q get "wireless.$dev.band")
 	case "$band" in
-		2g) ssid='RT-AC68U-Arsin-2G' ;;
-		*)  ssid='RT-AC68U-Arsin-5G' ;;
+		2g) ssid='ArsinNetwork' ;;
+		*)  ssid='ArsinNetwork_5G' ;;
 	esac
 	uci -q set "wireless.$ifc.disabled=0"
 	uci -q set "wireless.$ifc.mode=ap"
 	uci -q set "wireless.$ifc.network=lan"
 	uci -q set "wireless.$ifc.ssid=$ssid"
 	uci -q set "wireless.$ifc.encryption=psk2"
-	uci -q set "wireless.$ifc.key=arsin1234"
+	uci -q set "wireless.$ifc.key=AghaVali"
 done
 
 uci -q commit wireless

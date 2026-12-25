@@ -1,6 +1,6 @@
 #!/bin/sh
-# RT-AC68U_CuRom v2.0 — System, Timezone, Theme, ZRAM, Local DNS & Web Portals
-# Prefixed with zz- so it executes AFTER all package uci-defaults (PassWall2, Argon, etc.)
+# RT-AC68U_CuRom v4.5 — System, Shop-Safe LAN (192.168.50.1), Security, USB LED, Auto-Backup & Web Portals
+# Prefixed with zz- so it executes AFTER all package uci-defaults (PassWall2, Argon, Samba4, NFS, etc.)
 
 # 1. Hostname, Tehran Timezone & ZRAM (128 MB lz4 compressed swap on 256 MB RAM)
 uci set system.@system[0].hostname='RT-AC68U-Arsin'
@@ -8,29 +8,69 @@ uci set system.@system[0].zonename='Asia/Tehran'
 uci set system.@system[0].timezone='<+0330>-3:30'
 uci set system.@system[0].zram_size_mb='128'
 uci set system.@system[0].zram_comp_algo='lz4'
+
+# Enable USB 3.0 blue LED activity trigger on ASUS RT-AC68U
+uci -q delete system.led_usb3
+uci set system.led_usb3=led
+uci set system.led_usb3.name='USB3'
+uci set system.led_usb3.sysfs='blue:usb3'
+uci set system.led_usb3.trigger='usbport'
+uci add_list system.led_usb3.port='usb1-port1'
+uci add_list system.led_usb3.port='usb2-port1'
+uci add_list system.led_usb3.port='usb3-port1'
+uci add_list system.led_usb3.port='usb4-port1'
 uci commit system
 
-# 2. Default Argon Theme for LuCI (if installed)
+# 2. Shop-Safe Zero-Conflict LAN Subnet (192.168.50.1/24) + Automatic WAN DHCP
+# Avoids conflicts with upstream shop modems on 192.168.1.1, 2.1, 8.1, or 10.1!
+uci set network.lan.ipaddr='192.168.50.1'
+uci set network.lan.netmask='255.255.255.0'
+if uci -q get network.@device[0].name 2>/dev/null | grep -q '^br-lan$'; then
+	uci set network.@device[0].stp='0'
+fi
+uci set network.wan.proto='dhcp'
+uci set network.wan.peerdns='1'
+uci set network.wan.defaultroute='1'
+uci commit network
+
+# 3. Security Hardening: Default root password ('arsin'), LAN-only SSH/ttyd, Firewall & LuCI
+if grep -q '^root::' /etc/shadow 2>/dev/null; then
+	(echo arsin; echo arsin) | passwd root >/dev/null 2>&1 || true
+fi
+if [ -f /etc/config/dropbear ]; then
+	uci set dropbear.@dropbear[0].Interface='lan'
+	uci commit dropbear
+fi
+if [ -f /etc/config/firewall ]; then
+	uci set firewall.@defaults[0].synflood_protect='1'
+	uci set firewall.@defaults[0].drop_invalid='1'
+	uci set firewall.@defaults[0].flow_offloading='0'
+	uci set firewall.@defaults[0].flow_offloading_hw='0'
+	uci commit firewall
+fi
+
+# 4. Default Argon Theme for LuCI + RFC1918 protection
 if [ -d /www/luci-static/argon ]; then
 	uci set luci.main.mediaurlbase='/luci-static/argon'
 	uci commit luci
 fi
+uci -q set uhttpd.main.rfc1918_filter='1'
 
-# 3. Friendly local DNS names + built-in TFTP server for ArsinPXE Netboot
-# CRITICAL: strip CIDR (/24) from network.lan.ipaddr on OpenWrt 6.18/SNAPSHOT so dnsmasq never fails!
-LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.1.1")
+# 5. Friendly local DNS names + built-in TFTP server for ArsinPXE Netboot
+LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.50.1")
 LAN_IP="${LAN_IP%%/*}"
-[ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
+[ -z "$LAN_IP" ] && LAN_IP="192.168.50.1"
 uci -q delete dhcp.@dnsmasq[0].address
 for DOM in arsin.lan hub.lan share.lan arcade.lan games.lan pxe.lan shop.lan router.lan dl.lan; do
 	uci add_list dhcp.@dnsmasq[0].address="/$DOM/$LAN_IP"
 done
 uci set dhcp.@dnsmasq[0].enable_tftp='1'
 uci set dhcp.@dnsmasq[0].tftp_root='/srv/tftp'
+uci set dhcp.lan.start='50'
+uci set dhcp.lan.limit='200'
 uci commit dhcp
 
-# 4. Configure dedicated uhttpd instances for ArsinHub (:8888) and ArsinArcade (:8090)
-# Never modifies uhttpd.main (port 80/443 LuCI) so LuCI admin access is 100% preserved!
+# 6. Dedicated uhttpd instances for ArsinHub (:8888), ArsinArcade (:8090), ArsinPXE (:8095)
 uci -q delete uhttpd.arsinhub
 uci set uhttpd.arsinhub=uhttpd
 uci add_list uhttpd.arsinhub.listen_http='0.0.0.0:8888'
@@ -66,26 +106,35 @@ uci set uhttpd.pxe.max_requests='20'
 uci set uhttpd.pxe.max_connections='60'
 uci set uhttpd.pxe.script_timeout='120'
 uci set uhttpd.pxe.network_timeout='120'
-
 uci commit uhttpd
 
-# 5. Prepare base directories & Arcade/PXE symlinks
-mkdir -p /srv/share /srv/guest /srv/tftp /tmp/arsin_guest_temp /tmp/pxe-mounts /mnt/usb /etc/arsinlocalshare /var/run/vsftpd
-ln -sfn /mnt/usb/roms /www/arcade/usb-roms
+# 7. Prepare base directories & Arcade/PXE symlinks
+mkdir -p /srv/share /srv/guest /srv/tftp /tmp/arsin_guest_temp /tmp/pxe-mounts /mnt/usb /etc/arsinlocalshare /var/run/vsftpd /etc/crontabs
+ln -sfn /mnt/usb/Roms /www/arcade/usb-roms
 ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
 ln -sfn /srv/tftp /www/pxe/boot
-ln -sfn /mnt/usb/pxe /www/pxe/usb-pxe
+ln -sfn /mnt/usb/PXE /www/pxe/usb-pxe
 ln -sfn /tmp/pxe-mounts /www/pxe/iso-mounts
 
-# 6. Preserve ArsinLocalShare & custom configs across OpenWrt sysupgrade
-grep -q '^/etc/arsinlocalshare/' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/arsinlocalshare/' >> /etc/sysupgrade.conf
-grep -q '^/etc/vsftpd.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/vsftpd.conf' >> /etc/sysupgrade.conf
-grep -q '^/etc/dnsmasq.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/dnsmasq.conf' >> /etc/sysupgrade.conf
-grep -q '^/etc/sysctl.d/99-arsin-memory.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/sysctl.d/99-arsin-memory.conf' >> /etc/sysupgrade.conf
+# 8. Weekly Automatic Router Config Backup to SSD (Sundays at 04:00 Tehran time)
+touch /etc/crontabs/root
+grep -q '/usr/bin/arsin-backup' /etc/crontabs/root 2>/dev/null || \
+	echo '0 4 * * 0 /usr/bin/arsin-backup >/dev/null 2>&1' >> /etc/crontabs/root
+/etc/init.d/cron enable 2>/dev/null || true
 
-# 7. Ensure scripts are executable and enable safeboot guard
-chmod +x /etc/init.d/arsinlocalshare /etc/init.d/arsin-safeboot /usr/bin/arsin-ctl /usr/bin/arsin-pxe-mount \
-	/etc/hotplug.d/block/90-arsin-usb /www/arsinhub/cgi-bin/status.sh \
+# 9. Enable NFS kernel server for zero-RAM Ubuntu/Linux ISO netboot
+[ -x /etc/init.d/portmap ] && /etc/init.d/portmap enable 2>/dev/null || true
+[ -x /etc/init.d/rpcbind ] && /etc/init.d/rpcbind enable 2>/dev/null || true
+[ -x /etc/init.d/nfsd ] && /etc/init.d/nfsd enable 2>/dev/null || true
+
+# 10. Preserve custom configs across OpenWrt sysupgrade
+for P in /etc/arsinlocalshare/ /etc/vsftpd.conf /etc/dnsmasq.conf /etc/arsin-pxe.conf /etc/exports /etc/samba/smb.conf.template /etc/samba/smbpasswd /etc/sysctl.d/99-arsin-memory.conf /etc/sysctl.d/99-arsin-pxe.conf /etc/crontabs/root; do
+	grep -q "^${P}$" /etc/sysupgrade.conf 2>/dev/null || echo "$P" >> /etc/sysupgrade.conf
+done
+
+# 11. Ensure scripts are executable and enable safeboot guard
+chmod +x /etc/init.d/arsinlocalshare /etc/init.d/arsin-safeboot /usr/bin/arsin-ctl /usr/bin/arsin-pxe-mount /usr/bin/arsin-backup \
+	/etc/hotplug.d/block/90-arsin-usb /www/arsinhub/cgi-bin/status.sh /www/arsinhub/cgi-bin/backup.sh \
 	/www/arcade/cgi-bin/roms.sh /www/pxe/cgi-bin/boot.ipxe \
 	/www/pxe/cgi-bin/winpe-script.sh /www/pxe/cgi-bin/status.sh 2>/dev/null || true
 

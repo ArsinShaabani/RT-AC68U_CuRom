@@ -177,34 +177,46 @@ if [ -d "$MNT_BASE" ]; then
 			fi
 		fi
 
-		# C) Ubuntu / Casper Live ISO?
+		# C) Ubuntu / Casper Live ISO? (Zero-RAM NFS netboot when nfsd active, HTTP fallback otherwise!)
 		CASPER_K=$(find_ci_file "$MNT" "casper/vmlinuz" "casper/vmlinuz.efi" || true)
 		CASPER_I=$(find_ci_file "$MNT" "casper/initrd" "casper/initrd.lz" "casper/initrd.gz" || true)
 		if [ -n "$CASPER_K" ] && [ -n "$CASPER_I" ]; then
-			ISO_URL=""
-			for SUB in isos ISOs windows Windows; do
-				for CAND in "$PXE_ROOT/$SUB"/*.iso "$PXE_ROOT/$SUB"/*.ISO; do
-					[ -f "$CAND" ] || continue
-					CID=$(basename "$CAND" | sed 's/\.iso$//I; s/[^A-Za-z0-9._-]/_/g')
-					if [ "$CID" = "$ID" ]; then
-						ISO_URL="\${base_url}/usb-pxe/${SUB}/$(url_encode "$(basename "$CAND")")"
-						break 2
-					fi
-				done
-			done
 			LNX_IDX=$((LNX_IDX + 1))
 			KEY_IDX=$((KEY_IDX + 1))
 			CLEAN=$(pretty_name "$ID")
 			K=""; KOPT=""; if [ "$KEY_IDX" -le 9 ]; then K="$KEY_IDX"; KOPT="--key ${K}"; fi
-			printf 'item %s lnx_%d    [%s]  %s  (Ubuntu HTTP, 12GB+ RAM)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
-			cat <<EOF >> "$TMP_TARGETS"
+			if command -v exportfs >/dev/null 2>&1 && grep -q "^${MNT} " /etc/exports 2>/dev/null; then
+				printf 'item %s lnx_%d    [%s]  %s  (Ubuntu NFS Zero-RAM)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
+				cat <<EOF >> "$TMP_TARGETS"
 
 :lnx_${LNX_IDX}
-echo Loading Ubuntu/Casper Live Kernel: ${CLEAN} via Gigabit HTTP...
+echo Loading Ubuntu/Casper Live Kernel via Zero-RAM Gigabit NFS: ${CLEAN}...
+kernel ${URL_P}/${CASPER_K} initrd=$(basename "${CASPER_I}") boot=casper netboot=nfs nfsroot=\${server_ip}:${MNT},nolock,ro ip=dhcp quiet splash ---
+initrd ${URL_P}/${CASPER_I}
+boot || goto failed
+EOF
+			else
+				ISO_URL=""
+				for SUB in isos ISOs windows Windows; do
+					for CAND in "$PXE_ROOT/$SUB"/*.iso "$PXE_ROOT/$SUB"/*.ISO; do
+						[ -f "$CAND" ] || continue
+						CID=$(basename "$CAND" | sed 's/\.iso$//I; s/[^A-Za-z0-9._-]/_/g')
+						if [ "$CID" = "$ID" ]; then
+							ISO_URL="\${base_url}/usb-pxe/${SUB}/$(url_encode "$(basename "$CAND")")"
+							break 2
+						fi
+					done
+				done
+				printf 'item %s lnx_%d    [%s]  %s  (Ubuntu HTTP)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
+				cat <<EOF >> "$TMP_TARGETS"
+
+:lnx_${LNX_IDX}
+echo Loading Ubuntu/Casper Live Kernel via Gigabit HTTP: ${CLEAN}...
 kernel ${URL_P}/${CASPER_K} initrd=$(basename "${CASPER_I}") boot=casper ip=dhcp ${ISO_URL:+url=${ISO_URL}} cloud-config-url=/dev/null quiet splash ---
 initrd ${URL_P}/${CASPER_I}
 boot || goto failed
 EOF
+			fi
 			continue
 		fi
 
