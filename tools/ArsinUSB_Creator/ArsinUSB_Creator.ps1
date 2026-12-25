@@ -100,6 +100,7 @@ function Invoke-UsbInstall {
             'Drivers',
             'Tools',
             'Tools\PS1_CHD_Converter',
+            'Backups',
             'arcade\emulatorjs\data',
             'shared',
             'downloads',
@@ -112,7 +113,7 @@ function Invoke-UsbInstall {
         & $OnProgress 20 "✅ ساختار کامل پوشه‌های روتر (PXE, Roms, Software, Drivers, Tools, Share) ساخته شد."
     }
 
-    # 2. Copy Offline EmulatorJS v4.5.3 Engine + All 18 WASM Cores (9 Consoles)
+    # 2. Copy Offline EmulatorJS v4.2.3 Engine + All 18 WASM Cores (9 Consoles)
     if ($DoEmulator) {
         $srcEjs = Join-Path $PayloadDir 'emulatorjs\data'
         $dstEjs = Join-Path $root 'arcade\emulatorjs\data'
