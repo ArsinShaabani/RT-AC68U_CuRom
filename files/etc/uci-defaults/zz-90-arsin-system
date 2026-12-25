@@ -16,12 +16,14 @@ if [ -d /www/luci-static/argon ]; then
 	uci commit luci
 fi
 
-# 3. Friendly local DNS names via dnsmasq (without altering LAN IP or DHCP pool)
+# 3. Friendly local DNS names + built-in TFTP server for ArsinPXE Netboot
 LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.1.1")
-for DOM in arsin.lan hub.lan share.lan arcade.lan games.lan router.lan dl.lan; do
+for DOM in arsin.lan hub.lan share.lan arcade.lan games.lan pxe.lan shop.lan router.lan dl.lan; do
 	uci -q del_list dhcp.@dnsmasq[0].address="/$DOM/$LAN_IP"
 	uci add_list dhcp.@dnsmasq[0].address="/$DOM/$LAN_IP"
 done
+uci set dhcp.@dnsmasq[0].enable_tftp='1'
+uci set dhcp.@dnsmasq[0].tftp_root='/srv/tftp'
 uci commit dhcp
 
 # 4. Configure dedicated uhttpd instances for ArsinHub (:8888) and ArsinArcade (:8090)
@@ -50,22 +52,38 @@ uci set uhttpd.arcade.max_connections='50'
 uci set uhttpd.arcade.script_timeout='120'
 uci set uhttpd.arcade.network_timeout='60'
 
+uci -q delete uhttpd.pxe
+uci set uhttpd.pxe=uhttpd
+uci add_list uhttpd.pxe.listen_http='0.0.0.0:8095'
+uci set uhttpd.pxe.home='/www/pxe'
+uci set uhttpd.pxe.cgi_prefix='/cgi-bin'
+uci set uhttpd.pxe.index_page='index.html'
+uci set uhttpd.pxe.rfc1918_filter='0'
+uci set uhttpd.pxe.max_requests='20'
+uci set uhttpd.pxe.max_connections='60'
+uci set uhttpd.pxe.script_timeout='120'
+uci set uhttpd.pxe.network_timeout='120'
+
 uci commit uhttpd
 
-# 5. Prepare base directories & Arcade USB symlinks
-mkdir -p /srv/share /srv/guest /tmp/arsin_guest_temp /mnt/usb /etc/arsinlocalshare /var/run/vsftpd
+# 5. Prepare base directories & Arcade/PXE symlinks
+mkdir -p /srv/share /srv/guest /srv/tftp /tmp/arsin_guest_temp /mnt/usb /etc/arsinlocalshare /var/run/vsftpd
 ln -sfn /mnt/usb/roms /www/arcade/usb-roms
 ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
+ln -sfn /srv/tftp /www/pxe/boot
+ln -sfn /mnt/usb/pxe /www/pxe/usb-pxe
 
 # 6. Preserve ArsinLocalShare & custom configs across OpenWrt sysupgrade
 grep -q '^/etc/arsinlocalshare/' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/arsinlocalshare/' >> /etc/sysupgrade.conf
 grep -q '^/etc/vsftpd.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/vsftpd.conf' >> /etc/sysupgrade.conf
+grep -q '^/etc/dnsmasq.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/dnsmasq.conf' >> /etc/sysupgrade.conf
 grep -q '^/etc/sysctl.d/99-arsin-memory.conf' /etc/sysupgrade.conf 2>/dev/null || echo '/etc/sysctl.d/99-arsin-memory.conf' >> /etc/sysupgrade.conf
 
 # 7. Ensure scripts are executable and enable safeboot guard
 chmod +x /etc/init.d/arsinlocalshare /etc/init.d/arsin-safeboot /usr/bin/arsin-ctl \
 	/etc/hotplug.d/block/90-arsin-usb /www/arsinhub/cgi-bin/status.sh \
-	/www/arcade/cgi-bin/roms.sh 2>/dev/null || true
+	/www/arcade/cgi-bin/roms.sh /www/pxe/cgi-bin/boot.ipxe \
+	/www/pxe/cgi-bin/winpe-script.sh /www/pxe/cgi-bin/status.sh 2>/dev/null || true
 
 [ -x /etc/init.d/arsin-safeboot ] && /etc/init.d/arsin-safeboot enable 2>/dev/null || true
 

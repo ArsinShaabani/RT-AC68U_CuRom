@@ -9,6 +9,7 @@ RT-AC68U_CuRom v2.0 Control Utility (arsin-ctl)
 Usage:
   arsin-ctl status             Show CPU, RAM, ZRAM, NAND overlay, USB & service status
   arsin-ctl wifi               Show dual-band BCM4360 b43-next Wi-Fi interfaces & clients
+  arsin-ctl pxe                Show ArsinPXE Netboot status, bootloaders & detected OS images
   arsin-ctl health             Run self-diagnostics (TProxy/flow_offloading, vsftpd, SSH/LuCI, NAND)
   arsin-ctl usb                Show mounted USB storage & folder layout
   arsin-ctl create-swap [MB]   Create a persistent USB swapfile (default: 512 MB)
@@ -119,9 +120,19 @@ cmd_wifi() {
 	iw dev 2>/dev/null || true
 }
 
+cmd_pxe() {
+	echo "=== ArsinPXE Netboot Server Status ==="
+	echo "TFTP Enabled : $(uci -q get dhcp.@dnsmasq[0].enable_tftp || echo 0)"
+	echo "TFTP Root    : $(uci -q get dhcp.@dnsmasq[0].tftp_root || echo /srv/tftp)"
+	ls -lh /srv/tftp/ 2>/dev/null || true
+	echo "--- Detected OS Images on /mnt/usb/pxe ---"
+	ls -la /mnt/usb/pxe/windows /mnt/usb/pxe/winpe /mnt/usb/pxe/isos 2>/dev/null || echo "USB SSD not mounted or empty"
+}
+
 case "${1:-}" in
 	status) cmd_status ;;
 	wifi) cmd_wifi ;;
+	pxe) cmd_pxe ;;
 	health) cmd_health ;;
 	usb) df -h /mnt/usb 2>/dev/null || echo "No USB mounted at /mnt/usb" ;;
 	create-swap) cmd_create_swap "$2" ;;

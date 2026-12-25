@@ -6,7 +6,7 @@ set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-CUROM_VER="${CUROM_VER:-3.0.0-WiFi}"
+CUROM_VER="${CUROM_VER:-4.0.0-WiFi-PXE}"
 PR_NUM="${PR_NUM:-26717}"
 JOBS="${JOBS:-$(nproc)}"
 
@@ -29,23 +29,25 @@ if [ ! -d "${OPENWRT_DIR}/.git" ]; then
 fi
 
 echo "[1/6] Fetching OpenWrt PR #${PR_NUM} (b43-next AC-PHY Wi-Fi)..."
-git -C "${OPENWRT_DIR}" fetch --depth 100 origin "pull/${PR_NUM}/head:b43-next-pr"
-git -C "${OPENWRT_DIR}" checkout -f b43-next-pr
+git -C "${OPENWRT_DIR}" fetch --depth 100 origin "pull/${PR_NUM}/head"
+git -C "${OPENWRT_DIR}" checkout -f FETCH_HEAD
 git -C "${OPENWRT_DIR}" log -n 5 --oneline
 
-# 2. Configure PassWall2 + Argon feeds cleanly
-echo "[2/6] Configuring feeds (PassWall2 + PassWall-Packages + Argon)..."
+# 2. Configure PassWall2 feeds cleanly (drop unused video feed) + clone Argon theme into package/
+echo "[2/6] Configuring feeds (PassWall2 + PassWall-Packages) and Argon theme..."
 cd "${OPENWRT_DIR}"
-cp -f feeds.conf.default feeds.conf
+grep -v '^src-git video ' feeds.conf.default > feeds.conf
 grep -q "passwall_packages" feeds.conf || echo "src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git;main" >> feeds.conf
 grep -q "passwall2" feeds.conf || echo "src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git;main" >> feeds.conf
-grep -q "argon" feeds.conf || echo "src-git argon https://github.com/jerrykuku/luci-theme-argon.git;master" >> feeds.conf
+
+rm -rf package/luci-theme-argon package/luci-app-argon-config
+git clone --depth 1 -b master https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
+git clone --depth 1 -b master https://github.com/jerrykuku/luci-app-argon-config.git package/luci-app-argon-config
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 ./scripts/feeds install -a -p passwall_packages -f
 ./scripts/feeds install -a -p passwall2 -f
-./scripts/feeds install -a -p argon -f
 
 # 3. Stage clean CuRom rootfs overlay (zero __pycache__, strict LF, exact Unix perms)
 echo "[3/6] Staging RT-AC68U_CuRom overlay into ${OPENWRT_DIR}/files..."
@@ -71,7 +73,10 @@ chmod 0755 \
   "${OPENWRT_DIR}/files/usr/bin/arsin-ctl" \
   "${OPENWRT_DIR}/files/opt/arsinlocalshare/arsinlocalshare_daemon.py" \
   "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \
-  "${OPENWRT_DIR}/files/www/arcade/cgi-bin/roms.sh"
+  "${OPENWRT_DIR}/files/www/arcade/cgi-bin/roms.sh" \
+  "${OPENWRT_DIR}/files/www/pxe/cgi-bin/boot.ipxe" \
+  "${OPENWRT_DIR}/files/www/pxe/cgi-bin/winpe-script.sh" \
+  "${OPENWRT_DIR}/files/www/pxe/cgi-bin/status.sh"
 
 # 4. Apply .config seed & verify critical Wi-Fi + VPN symbols
 echo "[4/6] Applying config/wifi-b43next.seed and running make defconfig..."
@@ -82,9 +87,11 @@ for sym in \
   "CONFIG_TARGET_bcm53xx_generic_DEVICE_asus_rt-ac68u=y" \
   "CONFIG_PACKAGE_kmod-b43-next=y" \
   "CONFIG_PACKAGE_b43-firmware-784-ac=y" \
-  "CONFIG_PACKAGE_wpad-mbedtls=y" \
+  "CONFIG_PACKAGE_wpad-basic-mbedtls=y" \
+  "CONFIG_PACKAGE_luci-theme-argon=y" \
   "CONFIG_PACKAGE_luci-app-passwall2=y" \
   "CONFIG_PACKAGE_xray-core=y" \
+  "CONFIG_PACKAGE_sing-box=y" \
   "CONFIG_PACKAGE_python3-light=y"; do
   if ! grep -q "^${sym}$" .config; then
     echo "FATAL: Required config symbol missing after defconfig: ${sym}" >&2
@@ -113,7 +120,7 @@ fi
 FINAL_TRX="${DIST_DIR}/RT-AC68U_CuRom-v${CUROM_VER}-b43next-Linux6.18-full.trx"
 cp -f "${OUT_TRX}" "${FINAL_TRX}"
 OUT_MF="$(find bin/targets/bcm53xx/generic -maxdepth 1 -name '*.manifest' | head -n 1 || true)"
-[ -n "${OUT_MF}" ] && cp -f "${OUT_MF}" "${DIST_DIR}/manifest-v3.0.0-wifi.txt"
+[ -n "${OUT_MF}" ] && cp -f "${OUT_MF}" "${DIST_DIR}/manifest-v${CUROM_VER}.txt"
 
 BYTES="$(stat -c%s "${FINAL_TRX}")"
 MB="$(awk "BEGIN {printf \"%.2f\", ${BYTES}/1048576}")"
@@ -131,8 +138,8 @@ if [ "${BYTES}" -ge 94371840 ]; then
 fi
 
 pushd "${DIST_DIR}" >/dev/null
-sha256sum "$(basename "${FINAL_TRX}")" > sha256sums-v3.0.0-wifi.txt
-cat sha256sums-v3.0.0-wifi.txt
+sha256sum "$(basename "${FINAL_TRX}")" > "sha256sums-v${CUROM_VER}.txt"
+cat "sha256sums-v${CUROM_VER}.txt"
 popd >/dev/null
 
 echo "================================================================="

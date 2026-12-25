@@ -65,12 +65,24 @@ if [ "$ACTION" = "add" ]; then
 			"$MOUNT_POINT/roms/psx" \
 			"$MOUNT_POINT/roms/n64" \
 			"$MOUNT_POINT/roms/atari2600" \
-			"$MOUNT_POINT/arcade/emulatorjs" 2>/dev/null || true
+			"$MOUNT_POINT/arcade/emulatorjs" \
+			"$MOUNT_POINT/pxe/windows" \
+			"$MOUNT_POINT/pxe/winpe" \
+			"$MOUNT_POINT/pxe/isos" \
+			"$MOUNT_POINT/shop/software" \
+			"$MOUNT_POINT/shop/drivers" \
+			"$MOUNT_POINT/shop/tools" 2>/dev/null || true
 
-		chmod 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" 2>/dev/null || true
+		chmod 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" "$MOUNT_POINT/pxe" "$MOUNT_POINT/shop" 2>/dev/null || true
+
+		# Auto-deploy Windows Post-Install & Diagnostics script onto USB SSD /shop/tools/
+		if [ -f /www/pxe/tools/ArsinShop_PostInstall.bat ] && [ ! -f "$MOUNT_POINT/shop/tools/ArsinShop_PostInstall.bat" ]; then
+			cp -f /www/pxe/tools/ArsinShop_PostInstall.bat "$MOUNT_POINT/shop/tools/ArsinShop_PostInstall.bat" 2>/dev/null || true
+		fi
 
 		ln -sfn "$MOUNT_POINT/roms" /www/arcade/usb-roms
 		ln -sfn "$MOUNT_POINT/arcade/emulatorjs" /www/arcade/emulatorjs
+		ln -sfn "$MOUNT_POINT/pxe" /www/pxe/usb-pxe
 
 		if [ -f "$MOUNT_POINT/swapfile" ]; then
 			swapon "$MOUNT_POINT/swapfile" 2>/dev/null || true

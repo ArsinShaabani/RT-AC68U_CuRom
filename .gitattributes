@@ -1,13 +1,18 @@
 * text=auto eol=lf
 *.sh text eol=lf
+*.ipxe text eol=lf
 *.py text eol=lf
 *.conf text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
 *.html text eol=lf
 *.js text eol=lf
+*.bat text eol=crlf
 files/etc/** text eol=lf
 files/usr/bin/** text eol=lf
 *.png binary
 *.ico binary
 *.trx binary
+*.kpxe binary
+*.efi binary
+files/srv/tftp/wimboot binary

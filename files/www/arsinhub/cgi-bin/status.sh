@@ -74,6 +74,8 @@ if [ "$(is_running "smbd")" = "true" ] || [ "$(is_running "ksmbd.mountd")" = "tr
 fi
 SVC_WIFI="false"
 ls /sys/class/ieee80211/phy* >/dev/null 2>&1 && SVC_WIFI="true"
+SVC_PXE="false"
+[ "$(uci -q get dhcp.@dnsmasq[0].enable_tftp 2>/dev/null)" = "1" ] && [ -f /srv/tftp/wimboot ] && SVC_PXE="true"
 SVC_FTP=$(is_running "vsftpd")
 SVC_DLNA=$(is_running "minidlnad")
 SVC_ARIA2=$(is_running "aria2c")
@@ -82,7 +84,7 @@ SVC_ADBLOCK="false"
 [ "$(uci -q get adblock.global.adb_enabled 2>/dev/null)" = "1" ] && SVC_ADBLOCK="true"
 
 CUROM_VER="2.0.0"
-[ "$SVC_WIFI" = "true" ] && CUROM_VER="3.0.0-WiFi"
+[ "$SVC_WIFI" = "true" ] && CUROM_VER="4.0.0-WiFi-PXE"
 
 LAN_IP=$(json_escape "$(uci -q get network.lan.ipaddr || echo '192.168.1.1')")
 
@@ -120,6 +122,7 @@ cat <<EOF
   },
   "services": {
     "wifi_b43next": $SVC_WIFI,
+    "pxe_netboot": $SVC_PXE,
     "arsinlocalshare": $SVC_SHARE,
     "samba4": $SVC_SMB,
     "vsftpd": $SVC_FTP,

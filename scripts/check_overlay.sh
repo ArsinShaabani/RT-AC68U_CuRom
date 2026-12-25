@@ -19,7 +19,10 @@ for f in \
   "${ROOT_DIR}/files/etc/hotplug.d/block/90-arsin-usb" \
   "${ROOT_DIR}/files/usr/bin/arsin-ctl" \
   "${ROOT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \
-  "${ROOT_DIR}/files/www/arcade/cgi-bin/roms.sh"; do
+  "${ROOT_DIR}/files/www/arcade/cgi-bin/roms.sh" \
+  "${ROOT_DIR}/files/www/pxe/cgi-bin/boot.ipxe" \
+  "${ROOT_DIR}/files/www/pxe/cgi-bin/winpe-script.sh" \
+  "${ROOT_DIR}/files/www/pxe/cgi-bin/status.sh"; do
   sh -n "$f"
   echo "  OK: ${f#${ROOT_DIR}/}"
 done
@@ -73,5 +76,11 @@ if grep -rnE '(mtd write|flash_erase|nvram (set|commit|erase)|network\.lan\.ipad
   exit 1
 fi
 echo "  OK: Zero mtd/nvram/LAN-lockout mutations in uci-defaults"
+
+# 5e. Ensure built-in PXE bootloaders exist (BIOS + UEFI + wimboot)
+for b in undionly.kpxe snponly.efi snponly-i386.efi wimboot; do
+  test -s "${ROOT_DIR}/files/srv/tftp/${b}"
+done
+echo "  OK: Built-in iPXE BIOS/UEFI + wimboot bootloaders verified"
 
 echo "=== ALL CHECKS PASSED ==="

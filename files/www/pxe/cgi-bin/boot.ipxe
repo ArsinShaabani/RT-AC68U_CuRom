@@ -1,0 +1,218 @@
+#!/bin/sh
+# ArsinPXE Dynamic iPXE Boot Menu Generator (HTTP Gigabit Netboot — BIOS & UEFI)
+# Scans /mnt/usb/pxe/{windows,winpe,isos} live on every customer PC boot!
+
+echo "Content-Type: text/plain; charset=utf-8"
+echo "Cache-Control: no-store"
+echo ""
+
+LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.1.1")
+HTTP_BASE="http://${LAN_IP}:8095"
+PXE_ROOT="/mnt/usb/pxe"
+
+url_encode() {
+	printf '%s' "$1" | sed \
+		-e 's/%/%25/g' \
+		-e 's/ /%20/g' \
+		-e 's/#/%23/g' \
+		-e 's/&/%26/g' \
+		-e 's/+/%2B/g' \
+		-e 's/(/%28/g' \
+		-e 's/)/%29/g'
+}
+
+cat <<EOF
+#!ipxe
+set server_ip ${LAN_IP}
+set base_url ${HTTP_BASE}
+
+:start
+menu ArsinPXE v4.0 — ASUS RT-AC68U Repair Shop Netboot (\${platform}/\${buildarch})
+item --gap -- ================= [ 1. WINDOWS INSTALLERS (SMB3 Auto-Setup) ] =================
+EOF
+
+WIN_IDX=0
+if [ -d "${PXE_ROOT}/windows" ]; then
+	for D in "${PXE_ROOT}/windows"/*; do
+		[ -d "$D" ] || continue
+		if [ -f "$D/sources/boot.wim" ] || [ -f "$D/SOURCES/BOOT.WIM" ] || [ -f "$D/Sources/boot.wim" ]; then
+			WIN_IDX=$((WIN_IDX + 1))
+			NAME=$(basename "$D")
+			printf 'item win_%d   [WIN]  Install %s\n' "$WIN_IDX" "$NAME"
+		fi
+	done
+fi
+if [ "$WIN_IDX" -eq 0 ]; then
+	echo "item --gap --   (Extract any Windows 7/10/11 ISO into \\\\${LAN_IP}\\PXE\\windows\\<Name>\\)"
+fi
+
+echo "item --gap -- ================= [ 2. WINPE RESCUE & SERVICE TOOLS ] ====================="
+PE_IDX=0
+if [ -d "${PXE_ROOT}/winpe" ]; then
+	for F in "${PXE_ROOT}/winpe"/*; do
+		[ -e "$F" ] || continue
+		NAME=$(basename "$F")
+		case "$NAME" in .*|README*|readme*) continue ;; esac
+		if [ -f "$F" ]; then
+			case "$NAME" in
+				*.wim|*.WIM)
+					PE_IDX=$((PE_IDX + 1))
+					printf 'item pe_%d    [PE]   Boot %s\n' "$PE_IDX" "$NAME"
+					;;
+			esac
+		elif [ -d "$F" ] && { [ -f "$F/sources/boot.wim" ] || [ -f "$F/boot.wim" ]; }; then
+			PE_IDX=$((PE_IDX + 1))
+			printf 'item pe_%d    [PE]   Boot %s\n' "$PE_IDX" "$NAME"
+		fi
+	done
+fi
+if [ "$PE_IDX" -eq 0 ]; then
+	echo "item --gap --   (Copy Hiren/Strelec/WinPE .wim or folder into \\\\${LAN_IP}\\PXE\\winpe\\)"
+fi
+
+echo "item --gap -- ================= [ 3. LINUX LIVE & RESCUE ISOS ] ======================="
+ISO_IDX=0
+if [ -d "${PXE_ROOT}/isos" ]; then
+	for F in "${PXE_ROOT}/isos"/*.iso "${PXE_ROOT}/isos"/*.ISO; do
+		[ -f "$F" ] || continue
+		ISO_IDX=$((ISO_IDX + 1))
+		NAME=$(basename "$F")
+		printf 'item iso_%d   [ISO]  Boot %s\n' "$ISO_IDX" "$NAME"
+	done
+fi
+if [ "$ISO_IDX" -eq 0 ]; then
+	echo "item --gap --   (Copy Linux / Clonezilla / GParted / MemTest ISOs into \\\\${LAN_IP}\\PXE\\isos\\)"
+fi
+
+cat <<'EOF'
+item --gap -- ================= [ 4. ONLINE & SYSTEM UTILITIES ] ======================
+item netbootxyz [NET]  netboot.xyz (Online Linux / Rescue / MemTest86+ via Router VPN)
+item local      [HDD]  Boot from Local Hard Drive / SSD
+item shell      [CLI]  iPXE Interactive Shell
+item reboot     [SYS]  Reboot PC
+choose --timeout 45000 --default local selected || goto local
+goto ${selected}
+
+:local
+echo Booting from local disk...
+exit 0
+
+:netbootxyz
+echo Chainloading netboot.xyz over router internet/VPN...
+iseq ${platform} efi && chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.efi || chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe
+goto start
+
+:shell
+echo Type 'exit' to return to ArsinPXE menu.
+shell
+goto start
+
+:reboot
+reboot
+EOF
+
+# Emit Windows Installer targets using wimboot + injected auto-SMB3 setup.exe launcher!
+WIN_IDX=0
+if [ -d "${PXE_ROOT}/windows" ]; then
+	for D in "${PXE_ROOT}/windows"/*; do
+		[ -d "$D" ] || continue
+		WIM_REL=""
+		[ -f "$D/sources/boot.wim" ] && WIM_REL="sources/boot.wim"
+		[ -z "$WIM_REL" ] && [ -f "$D/SOURCES/BOOT.WIM" ] && WIM_REL="SOURCES/BOOT.WIM"
+		[ -z "$WIM_REL" ] && [ -f "$D/Sources/boot.wim" ] && WIM_REL="Sources/boot.wim"
+		[ -n "$WIM_REL" ] || continue
+
+		WIN_IDX=$((WIN_IDX + 1))
+		NAME=$(basename "$D")
+		ENC=$(url_encode "$NAME")
+
+		BCD_REL="boot/bcd"
+		[ -f "$D/efi/microsoft/boot/bcd" ] && BCD_EFI="efi/microsoft/boot/bcd" || BCD_EFI="boot/bcd"
+		[ -f "$D/boot/BCD" ] && BCD_REL="boot/BCD"
+		[ -f "$D/BOOT/BCD" ] && BCD_REL="BOOT/BCD"
+
+		SDI_REL="boot/boot.sdi"
+		[ -f "$D/boot/BOOT.SDI" ] && SDI_REL="boot/BOOT.SDI"
+		[ -f "$D/BOOT/BOOT.SDI" ] && SDI_REL="BOOT/BOOT.SDI"
+
+		cat <<EOF
+
+:win_${WIN_IDX}
+echo Loading Windows Installer: ${NAME} via Gigabit HTTP + wimboot...
+kernel \${base_url}/boot/wimboot
+initrd \${base_url}/cgi-bin/winpe-script.sh?type=ini                 winpeshl.ini
+initrd \${base_url}/cgi-bin/winpe-script.sh?type=bat&win=${ENC}     ArsinInstall.bat
+iseq \${platform} efi && initrd -n bcd \${base_url}/usb-pxe/windows/${ENC}/${BCD_EFI} || initrd -n bcd \${base_url}/usb-pxe/windows/${ENC}/${BCD_REL}
+initrd -n boot.sdi \${base_url}/usb-pxe/windows/${ENC}/${SDI_REL}
+initrd -n boot.wim \${base_url}/usb-pxe/windows/${ENC}/${WIM_REL}
+boot || goto failed
+EOF
+	done
+fi
+
+# Emit WinPE Rescue targets
+PE_IDX=0
+if [ -d "${PXE_ROOT}/winpe" ]; then
+	for F in "${PXE_ROOT}/winpe"/*; do
+		[ -e "$F" ] || continue
+		NAME=$(basename "$F")
+		case "$NAME" in .*|README*|readme*) continue ;; esac
+		ENC=$(url_encode "$NAME")
+		if [ -f "$F" ]; then
+			case "$NAME" in
+				*.wim|*.WIM)
+					PE_IDX=$((PE_IDX + 1))
+					cat <<EOF
+
+:pe_${PE_IDX}
+echo Loading WinPE WIM: ${NAME} via Gigabit HTTP + wimboot...
+kernel \${base_url}/boot/wimboot
+initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}
+boot || goto failed
+EOF
+					;;
+			esac
+		elif [ -d "$F" ] && { [ -f "$F/sources/boot.wim" ] || [ -f "$F/boot.wim" ]; }; then
+			PE_IDX=$((PE_IDX + 1))
+			WREL="boot.wim"
+			[ -f "$F/sources/boot.wim" ] && WREL="sources/boot.wim"
+			cat <<EOF
+
+:pe_${PE_IDX}
+echo Loading WinPE Folder: ${NAME} via Gigabit HTTP + wimboot...
+kernel \${base_url}/boot/wimboot
+EOF
+			[ -f "$F/boot/bcd" ] && echo "initrd -n bcd \${base_url}/usb-pxe/winpe/${ENC}/boot/bcd"
+			[ -f "$F/boot/boot.sdi" ] && echo "initrd -n boot.sdi \${base_url}/usb-pxe/winpe/${ENC}/boot/boot.sdi"
+			cat <<EOF
+initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}/${WREL}
+boot || goto failed
+EOF
+		fi
+	done
+fi
+
+# Emit ISO targets
+ISO_IDX=0
+if [ -d "${PXE_ROOT}/isos" ]; then
+	for F in "${PXE_ROOT}/isos"/*.iso "${PXE_ROOT}/isos"/*.ISO; do
+		[ -f "$F" ] || continue
+		ISO_IDX=$((ISO_IDX + 1))
+		NAME=$(basename "$F")
+		ENC=$(url_encode "$NAME")
+		cat <<EOF
+
+:iso_${ISO_IDX}
+echo Booting ISO: ${NAME} via HTTP SANBoot...
+sanboot --no-describe --drive 0x80 \${base_url}/usb-pxe/isos/${ENC} || goto failed
+EOF
+	done
+fi
+
+cat <<'EOF'
+
+:failed
+echo Boot failed! Press any key to return to ArsinPXE menu...
+prompt
+goto start
+EOF

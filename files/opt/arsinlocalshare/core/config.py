@@ -295,6 +295,18 @@ class ConfigManager:
                     "writable": True,
                 },
                 {
+                    "id": "share_shop",
+                    "name": "Repair Shop (نرم‌افزارها و درایورها)",
+                    "path": "/mnt/usb/shop",
+                    "writable": True,
+                },
+                {
+                    "id": "share_pxe",
+                    "name": "PXE OS Images (ایمیج‌های بوت شبکه)",
+                    "path": "/mnt/usb/pxe",
+                    "writable": True,
+                },
+                {
                     "id": "share_roms",
                     "name": "Retro ROMs (رام بازی‌ها)",
                     "path": "/mnt/usb/roms",

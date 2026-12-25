@@ -86,6 +86,7 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
 const H = location.hostname || '192.168.1.1';
 
 const APPS = [
+  {ico:'🖥️', name:'ArsinPXE & Repair Shop (بوت شبکه ویندوز)', desc:'نصب شبکه ویندوز ۷/۱۰/۱۱ و WinPE/لینوکس روی لپ‌تاپ و PC مشتریان از طریق کابل LAN + آرشیو نرم‌افزار، درایور و اسکریپت Post-Install.', url:`http://${H}:8095/`, tag:'PXE / Shop'},
   {ico:'🛡️', name:'PassWall2 (V2Ray / Xray / sing-box)', desc:'تنظیم کانفیگ‌های VLESS، VMess، Reality، Trojan، Hysteria2 و تفکیک هوشمند سایت‌های ایرانی/خارجی برای کل شبکه.', url:`http://${H}/cgi-bin/luci/admin/services/passwall2`, tag:'VPN'},
   {ico:'📁', name:'ArsinLocalShare (ابر خصوصی)', desc:'اشتراک فایل چندپوشه‌ای، حالت مهمان، استریم ویدئو با زیرنویس فارسی، لینک VLC، نسخه رترو ویندوز ۷ و PWA موبایل.', url:`http://${H}:8080/`, tag:'Cloud'},
   {ico:'🎮', name:'ArsinArcade (مرکز بازی و کنسول)', desc:'۸ بازی آفلاین فوری HTML5 + شبیه‌ساز کنسول‌های کلاسیک (میکرو، سگا، SNES، GBA، PS1، N64) مستقیم در مرورگر.', url:`http://${H}:8090/`, tag:'Games'},
@@ -106,11 +107,11 @@ document.getElementById('appsGrid').innerHTML = APPS.map(a=>`
 `).join('');
 
 document.getElementById('protoBox').innerHTML = `
-  <div class="proto"><b>🪟 اشتراک فایل ویندوز (SMB / Samba4)</b><code>\\\\${H}\\USB</code></div>
-  <div class="proto"><b>📂 سرور FTP محلی (vsftpd)</b><code>ftp://${H}:21</code></div>
-  <div class="proto"><b>🔒 انتقال امن SFTP (WinSCP / FileZilla)</b><code>sftp://root@${H}:22</code></div>
-  <div class="proto"><b>📺 استریم تلویزیون هوشمند (DLNA)</b><code>RT-AC68U Media Server (خودکار)</code></div>
-  <div class="proto"><b>🌐 دامنه‌های محلی سریع (.lan)</b><code>arsin.lan • share.lan • arcade.lan • router.lan</code></div>
+  <div class="proto"><b>🧰 نرم‌افزار و درایورهای مغازه (SMB3)</b><code>\\\\${H}\\Software  •  \\\\${H}\\Drivers  •  \\\\${H}\\Tools</code></div>
+  <div class="proto"><b>💿 پوشه ایمیج‌های PXE (SMB3)</b><code>\\\\${H}\\PXE</code></div>
+  <div class="proto"><b>🪟 کل حافظه USB 3.0 SSD</b><code>\\\\${H}\\USB</code></div>
+  <div class="proto"><b>📂 سرور FTP / SFTP محلی</b><code>ftp://${H}:21  •  sftp://root@${H}:22</code></div>
+  <div class="proto"><b>🌐 دامنه‌های محلی سریع (.lan)</b><code>arsin.lan • pxe.lan • shop.lan • share.lan • arcade.lan</code></div>
 `;
 
 function fmtUp(s){
@@ -158,6 +159,7 @@ async function poll(){
 
     const svcs = [
       ['Wi-Fi 2.4G/5G (b43-next)', !!d.services.wifi_b43next],
+      ['ArsinPXE Netboot (BIOS+UEFI)', !!d.services.pxe_netboot],
       ['PassWall2 / Xray', d.vpn.xray_running || d.vpn.singbox_running],
       ['WireGuard', d.vpn.wireguard_up],
       ['OpenVPN', d.vpn.openvpn_running],

@@ -28,6 +28,18 @@ if [ -f /etc/config/samba4 ]; then
 	uci set samba4.router_share.create_mask='0666'
 	uci set samba4.router_share.dir_mask='0777'
 
+	for PAIR in "pxe_share:PXE:/mnt/usb/pxe" "sw_share:Software:/mnt/usb/shop/software" "drv_share:Drivers:/mnt/usb/shop/drivers" "tools_share:Tools:/mnt/usb/shop/tools"; do
+		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
+		uci -q delete "samba4.$SID"
+		uci set "samba4.$SID=sambashare"
+		uci set "samba4.$SID.name=$SNAME"
+		uci set "samba4.$SID.path=$SPATH"
+		uci set "samba4.$SID.read_only=no"
+		uci set "samba4.$SID.guest_ok=yes"
+		uci set "samba4.$SID.create_mask=0666"
+		uci set "samba4.$SID.dir_mask=0777"
+	done
+
 	uci commit samba4
 	/etc/init.d/samba4 enable 2>/dev/null || true
 fi
@@ -36,25 +48,19 @@ fi
 if [ -f /etc/config/ksmbd ]; then
 	uci set ksmbd.@globals[0].name='RT-AC68U-Arsin'
 	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
-	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v3 SMB3 NAS'
+	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'
 
-	uci -q delete ksmbd.usb_share
-	uci set ksmbd.usb_share=share
-	uci set ksmbd.usb_share.name='USB'
-	uci set ksmbd.usb_share.path='/mnt/usb'
-	uci set ksmbd.usb_share.read_only='no'
-	uci set ksmbd.usb_share.guest_ok='yes'
-	uci set ksmbd.usb_share.create_mask='0666'
-	uci set ksmbd.usb_share.dir_mask='0777'
-
-	uci -q delete ksmbd.router_share
-	uci set ksmbd.router_share=share
-	uci set ksmbd.router_share.name='RouterShare'
-	uci set ksmbd.router_share.path='/srv/share'
-	uci set ksmbd.router_share.read_only='no'
-	uci set ksmbd.router_share.guest_ok='yes'
-	uci set ksmbd.router_share.create_mask='0666'
-	uci set ksmbd.router_share.dir_mask='0777'
+	for PAIR in "usb_share:USB:/mnt/usb" "router_share:RouterShare:/srv/share" "pxe_share:PXE:/mnt/usb/pxe" "sw_share:Software:/mnt/usb/shop/software" "drv_share:Drivers:/mnt/usb/shop/drivers" "tools_share:Tools:/mnt/usb/shop/tools"; do
+		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
+		uci -q delete "ksmbd.$SID"
+		uci set "ksmbd.$SID=share"
+		uci set "ksmbd.$SID.name=$SNAME"
+		uci set "ksmbd.$SID.path=$SPATH"
+		uci set "ksmbd.$SID.read_only=no"
+		uci set "ksmbd.$SID.guest_ok=yes"
+		uci set "ksmbd.$SID.create_mask=0666"
+		uci set "ksmbd.$SID.dir_mask=0777"
+	done
 
 	uci commit ksmbd
 	/etc/init.d/ksmbd enable 2>/dev/null || true

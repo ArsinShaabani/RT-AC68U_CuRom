@@ -114,7 +114,10 @@ prepare_overlay() {
     "${dst}/etc/hotplug.d/block/90-arsin-usb" \
     "${dst}/usr/bin/arsin-ctl" \
     "${dst}/www/arsinhub/cgi-bin/status.sh" \
-    "${dst}/www/arcade/cgi-bin/roms.sh"
+    "${dst}/www/arcade/cgi-bin/roms.sh" \
+    "${dst}/www/pxe/cgi-bin/boot.ipxe" \
+    "${dst}/www/pxe/cgi-bin/winpe-script.sh" \
+    "${dst}/www/pxe/cgi-bin/status.sh"
 
   if [ -f "${dst}/opt/arsinlocalshare/arsinlocalshare_daemon.py" ]; then
     sed -i 's/\r$//' "${dst}/opt/arsinlocalshare/arsinlocalshare_daemon.py" "${dst}/opt/arsinlocalshare/core/"*.py

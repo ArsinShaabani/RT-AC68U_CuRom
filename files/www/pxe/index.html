@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArsinPXE &amp; ArsinShop — ایستگاه نصب ویندوز شبکه و خدمات تعمیرات</title>
+<style>
+:root{
+  --bg:#060a15;--card:#0f172a;--card2:#16223e;--border:#24355a;
+  --accent:#38bdf8;--accent2:#8b5cf6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#f1f5f9;--muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at 20% 0%,#1e1b4b 0%,var(--bg) 52%);color:var(--text);min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#0ea5e9,#8b5cf6);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 24px rgba(14,165,233,.32)}
+.brand h1{font-size:1.22rem;font-weight:800}
+.brand small{color:var(--muted);font-size:.82rem}
+.btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.18s}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
+.btn.ok{background:rgba(34,197,94,.16);border-color:var(--green);color:#86efac}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:rgba(148,163,184,.14);color:#cbd5e1}
+.pill.ok{background:rgba(34,197,94,.16);color:#86efac}
+.pill.warn{background:rgba(245,158,11,.16);color:#fcd34d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+.panel h2{font-size:1.02rem;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.86rem}
+.item code{direction:ltr;color:#7dd3fc}
+.shares{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.share-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px}
+.share-card b{display:block;margin-bottom:4px;font-size:.92rem}
+.share-card code{display:block;direction:ltr;text-align:left;color:#7dd3fc;font-size:.82rem;background:rgba(6,10,21,.6);padding:5px 8px;border-radius:7px;margin-top:6px}
+pre{background:#020617;border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto;max-height:380px;direction:ltr;text-align:left;font-size:.78rem;color:#cbd5e1;line-height:1.5}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.step{background:var(--card2);border-radius:12px;padding:13px;border-right:3px solid var(--accent)}
+.step b{display:block;margin-bottom:4px;font-size:.88rem}
+.step p{font-size:.8rem;color:var(--muted);line-height:1.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">🖥️</div>
+      <div>
+        <h1>ArsinPXE &amp; ArsinShop — ایستگاه نصب شبکه ویندوز و خدمات تعمیرات</h1>
+        <small>بوت شبکه PXE گیگابیتی (Legacy BIOS + UEFI 64/32) + آرشیو نرم‌افزار و درایور روی SSD USB 3.0</small>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn ok" href="tools/ArsinShop_PostInstall.bat" download>⬇️ دانلود ابزار Post-Install ویندوز (.bat)</a>
+      <a class="btn" id="hubBtn" href="#">🏠 داشبورد روتر</a>
+      <a class="btn" id="shareBtn" href="#">📁 مدیریت فایل SSD</a>
+    </div>
+  </header>
+
+  <div class="pills">
+    <span class="pill" id="pUsb">💾 SSD USB 3.0: بررسی...</span>
+    <span class="pill" id="pTftp">📡 سرویس DHCP/TFTP PXE: بررسی...</span>
+    <span class="pill" id="pBoot">⚡ بوت‌لودر BIOS + UEFI + wimboot: بررسی...</span>
+    <button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="loadStatus()">🔄 بروزرسانی</button>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2>🧰 پوشه‌های شبکه مغازه پس از بالا آمدن ویندوز مشتری (SMB3 پرسرعت)</h2>
+    <p style="font-size:.84rem;color:var(--muted)">بلافاصله پس از نصب ویندوز روی سیستم مشتری، کافی است ابزار <b>ArsinShop_PostInstall.bat</b> را اجرا کنید یا آدرس‌های زیر را در File Explorer باز کنید:</p>
+    <div class="shares" id="sharesGrid"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>🪟 ایمیج‌های نصب ویندوز (<code>/mnt/usb/pxe/windows/</code>)</h2>
+      <div id="winList">در حال اسکن...</div>
+    </div>
+    <div class="panel">
+      <h2>🛠️ ابزارهای نجات WinPE (<code>/mnt/usb/pxe/winpe/</code>)</h2>
+      <div id="peList">در حال اسکن...</div>
+    </div>
+    <div class="panel">
+      <h2>🐧 فایل‌های ISO لینوکس و تست (<code>/mnt/usb/pxe/isos/</code>)</h2>
+      <div id="isoList">در حال اسکن...</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2>📋 راهنمای سریع اضافه‌کردن ایمیج سیستم‌عامل برای شاگردان مغازه</h2>
+    <div class="steps">
+      <div class="step"><b>۱. نصب ویندوز ۷ / ۱۰ / ۱۱</b><p>فایل ISO ویندوز را در کامپیوتر اکسترکت کنید و پوشه آن را (مثلاً <code>Win11_24H2</code>) در مسیر <code>\\192.168.1.1\PXE\windows\</code> کپی کنید. منوی PXE خودکار آن را می‌شناسد و مستقیم <code>setup.exe</code> را اجرا می‌کند!</p></div>
+      <div class="step"><b>۲. ابزارهای نجات (Strelec / Hiren's)</b><p>فایل <code>.wim</code> یا پوشه اکسترکت‌شده WinPE را در <code>\\192.168.1.1\PXE\winpe\</code> قرار دهید تا در ۱۰ ثانیه روی رم بالا بیاید.</p></div>
+      <div class="step"><b>۳. لینوکس / Clonezilla / MemTest</b><p>فایل <code>.iso</code> را مستقیم در <code>\\192.168.1.1\PXE\isos\</code> بریزید. همچنین گزینه آنلاین <code>netboot.xyz</code> همیشه در منو آماده است.</p></div>
+      <div class="step"><b>۴. نصب نرم‌افزار و درایور بعد از ویندوز</b><p>پکیج‌های نرم‌افزاری را در <code>\Software</code> و درایورپک‌ها را در <code>\Drivers</code> بریزید. با اجرای <code>ArsinShop_PostInstall.bat</code> همه درایوها مپ می‌شوند و گزارش سلامت هارد و باتری مشتری هم نمایش داده می‌شود.</p></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">📜 پیش‌نمایش زنده منوی iPXE (<code>cgi-bin/boot.ipxe</code>)</h2>
+      <button class="btn primary" onclick="loadIpxePreview()">👁️ مشاهده اسکریپت زنده boot.ipxe</button>
+    </div>
+    <pre id="ipxePre">برای مشاهده اسکریپت زنده منوی PXE روی دکمه بالا کلیک کنید...</pre>
+  </div>
+</div>
+
+<script>
+const H = location.hostname || '192.168.1.1';
+document.getElementById('hubBtn').href = `http://${H}:8888/`;
+document.getElementById('shareBtn').href = `http://${H}:8080/`;
+
+async function loadStatus(){
+  try{
+    const r = await fetch('cgi-bin/status.sh', {cache:'no-store'});
+    const d = await r.json();
+    const ip = d.lan_ip || H;
+
+    const u = document.getElementById('pUsb');
+    u.textContent = d.usb_mounted ? '💾 SSD USB 3.0: متصل ✅' : '💾 SSD USB 3.0: متصل نیست ⚠️';
+    u.className = 'pill ' + (d.usb_mounted ? 'ok' : 'warn');
+
+    const t = document.getElementById('pTftp');
+    t.textContent = d.tftp_enabled ? '📡 سرویس PXE/TFTP: فعال ✅' : '📡 سرویس PXE/TFTP: غیرفعال';
+    t.className = 'pill ' + (d.tftp_enabled ? 'ok' : 'warn');
+
+    const b = document.getElementById('pBoot');
+    b.textContent = d.bootloaders_ready ? '⚡ بوت‌لودر BIOS + UEFI + wimboot: آماده ✅' : '⚡ بوت‌لودرها ناقص ⚠️';
+    b.className = 'pill ' + (d.bootloaders_ready ? 'ok' : 'warn');
+
+    document.getElementById('sharesGrid').innerHTML = `
+      <div class="share-card"><b>📦 آرشیو نرم‌افزارها (${d.shop_counts.software} مورد)</b><small style="color:var(--muted)">آفیس، مرورگر، کدک، آنتی‌ویروس</small><code>\\\\${ip}\\Software</code></div>
+      <div class="share-card"><b>🧩 آرشیو درایورها (${d.shop_counts.drivers} مورد)</b><small style="color:var(--muted)">درایورپک، گرافیک، چیپست، شبکه</small><code>\\\\${ip}\\Drivers</code></div>
+      <div class="share-card"><b>🔧 ابزارهای تعمیرات (${d.shop_counts.tools} مورد)</b><small style="color:var(--muted)">اسکریپت Post-Install و تست سخت‌افزار</small><code>\\\\${ip}\\Tools</code></div>
+      <div class="share-card"><b>💿 پوشه ایمیج‌های PXE</b><small style="color:var(--muted)">windows / winpe / isos</small><code>\\\\${ip}\\PXE</code></div>
+    `;
+
+    const wl = document.getElementById('winList');
+    wl.innerHTML = d.windows.length ? d.windows.map(x=>`<div class="item"><span>🪟 ${x.name}</span><span class="pill ${x.ready?'ok':'warn'}">${x.ready?'آماده بوت ✅':'بدون boot.wim ⚠️'}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز پوشه ویندوزی کپی نشده است.</div>';
+
+    const pl = document.getElementById('peList');
+    pl.innerHTML = d.winpe.length ? d.winpe.map(x=>`<div class="item"><span>🛠️ ${x.name}</span><code>${x.size?(x.size/1048576).toFixed(1)+' MB':'Folder'}</code></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز ایمیج WinPE کپی نشده است.</div>';
+
+    const il = document.getElementById('isoList');
+    il.innerHTML = d.isos.length ? d.isos.map(x=>`<div class="item"><span>🐧 ${x.name}</span><code>${(x.size/1048576).toFixed(1)} MB</code></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز فایل ISO کپی نشده است.</div>';
+  }catch(e){}
+}
+
+async function loadIpxePreview(){
+  const pre = document.getElementById('ipxePre');
+  pre.textContent = 'در حال دریافت...';
+  try{
+    const r = await fetch('cgi-bin/boot.ipxe', {cache:'no-store'});
+    pre.textContent = await r.text();
+  }catch(e){ pre.textContent = 'خطا در دریافت boot.ipxe'; }
+}
+
+loadStatus();
+</script>
+</body>
+</html>

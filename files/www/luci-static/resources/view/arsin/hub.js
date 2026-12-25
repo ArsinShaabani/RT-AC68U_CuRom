@@ -5,7 +5,8 @@ return view.extend({
 	render: function() {
 		var host = window.location.hostname || '192.168.1.1';
 		var items = [
-			{ title: '⚡ ArsinHub Dashboard', desc: 'مرکز کنترل یکپارچه روتر با نمایش زنده CPU/RAM/USB و وضعیت سرویس‌ها', url: 'http://' + host + ':8888/' },
+			{ title: '🖥️ ArsinPXE & Repair Shop Station', desc: 'بوت شبکه PXE (BIOS + UEFI) برای نصب ویندوز/لینوکس از SSD + آرشیو نرم‌افزار و درایورهای مغازه', url: 'http://' + host + ':8095/' },
+			{ title: '⚡ ArsinHub Dashboard', desc: 'مرکز کنترل یکپارچه روتر با نمایش زنده CPU/RAM/USB/Wi-Fi و وضعیت سرویس‌ها', url: 'http://' + host + ':8888/' },
 			{ title: '📁 ArsinLocalShare (Cloud & Media)', desc: 'اشتراک فایل پیشرفته، استریم ویدئو با زیرنویس فارسی، حالت مهمان و نسخه رترو', url: 'http://' + host + ':8080/' },
 			{ title: '🎮 ArsinArcade (HTML5 & Retro Emulators)', desc: 'بازی‌های آفلاین HTML5 و شبیه‌ساز میکرو، سگا، SNES، GBA و PS1 در مرورگر', url: 'http://' + host + ':8090/' },
 			{ title: '⬇️ AriaNg Download Manager', desc: 'مدیریت دانلود مستقیم و تورنت روی حافظه USB روتر', url: 'http://' + host + '/ariang/' },
