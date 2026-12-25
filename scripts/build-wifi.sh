@@ -56,10 +56,10 @@ cp -a "${ROOT_DIR}/files" "${OPENWRT_DIR}/files"
 find "${OPENWRT_DIR}/files" -name "__pycache__" -prune -exec rm -rf {} +
 find "${OPENWRT_DIR}/files" -name "*.pyc" -delete
 
-find "${OPENWRT_DIR}/files/etc" "${OPENWRT_DIR}/files/usr/bin" \
+find "${OPENWRT_DIR}/files/etc" "${OPENWRT_DIR}/files/usr/bin" "${OPENWRT_DIR}/files/usr/lib" \
      "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin" "${OPENWRT_DIR}/files/www/arcade/cgi-bin" \
-     "${OPENWRT_DIR}/files/opt/arsinlocalshare" \
-  -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" \) \
+     "${OPENWRT_DIR}/files/www/pxe/cgi-bin" "${OPENWRT_DIR}/files/opt/arsinlocalshare" \
+  -type f \( -name "*.sh" -o -name "*.py" -o -name "*.conf" -o -name "*.ipxe" -o -path "*/uci-defaults/*" -o -path "*/init.d/*" -o -path "*/hotplug.d/*" -o -name "arsin-ctl" -o -name "arsin-pxe-mount" \) \
   -exec sed -i 's/\r$//' {} +
 
 chmod 0755 \
@@ -93,7 +93,12 @@ for sym in \
   "CONFIG_PACKAGE_luci-app-passwall2=y" \
   "CONFIG_PACKAGE_xray-core=y" \
   "CONFIG_PACKAGE_sing-box=y" \
-  "CONFIG_PACKAGE_python3-light=y"; do
+  "CONFIG_PACKAGE_python3-light=y" \
+  "CONFIG_PACKAGE_kmod-loop=y" \
+  "CONFIG_PACKAGE_kmod-fs-isofs=y" \
+  "CONFIG_PACKAGE_kmod-fs-udf=y" \
+  "CONFIG_PACKAGE_losetup=y" \
+  "CONFIG_PACKAGE_mount-utils=y"; do
   if ! grep -q "^${sym}$" .config; then
     echo "FATAL: Required config symbol missing after defconfig: ${sym}" >&2
     exit 1
