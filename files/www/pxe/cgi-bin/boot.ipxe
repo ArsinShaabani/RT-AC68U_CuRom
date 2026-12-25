@@ -113,6 +113,7 @@ echo ========================================================================
 kernel \${base_url}/boot/wimboot
 initrd -n winpeshl.ini     \${base_url}/cgi-bin/winpe-script.sh?type=ini
 initrd -n ArsinInstall.bat \${base_url}/cgi-bin/winpe-script.sh?type=bat&share=${share_name}&sub=${enc_sub}
+initrd -n ArsinBypass.xml  \${base_url}/cgi-bin/winpe-script.sh?type=xml
 iseq \${platform} efi && initrd -n bcd ${url_prefix}/${bcd_efi} || initrd -n bcd ${url_prefix}/${bcd}
 initrd -n boot.sdi ${url_prefix}/${sdi}
 initrd -n boot.wim ${url_prefix}/${wim}
