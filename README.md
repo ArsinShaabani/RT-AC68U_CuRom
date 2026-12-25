@@ -1,16 +1,18 @@
 <div align="center">
-  <h1>🚀 RT-AC68U_CuRom v2.0.0 (ArsinWRT Edition)</h1>
-  <p><strong>رام کاستوم همه‌کاره، ایمن و باگ‌گیری‌شده مبتنی بر OpenWrt 24.10.8 برای روتر ASUS RT-AC68U</strong></p>
-  <p><em>Brick-Safe Custom OpenWrt 24.10.8 Firmware for ASUS RT-AC68U — PassWall2 (FA) + Xray/sing-box/WireGuard/OpenVPN, 10 Offline HTML5 Games &amp; Retro Console Emulators, ArsinLocalShare v2.2, SMB4/FTP/MiniDLNA/SFTP, Aria2 &amp; SafeBoot OOM Guard</em></p>
+  <h1>🚀 RT-AC68U_CuRom v3.0.0 — Wi-Fi Edition (ArsinWRT)</h1>
+  <p><strong>رام کاستوم همه‌کاره با وای‌فای دو‌باند واقعی 2.4GHz + 5GHz (VHT80) مبتنی بر OpenWrt Linux 6.18 + <code>kmod-b43-next</code> برای روتر ASUS RT-AC68U</strong></p>
+  <p><em>Dual-Band BCM4360 Wi-Fi (b43-next) + PassWall2 (Xray/sing-box) + WireGuard/OpenVPN + 10 Offline HTML5 Games &amp; Retro Console Emulators + ArsinLocalShare v2.2 + ksmbd SMB3 / FTP / SFTP + Aria2 &amp; SafeBoot OOM Guard</em></p>
 
   <p>
     <img src="https://img.shields.io/badge/Router-ASUS%20RT--AC68U-0ea5e9?style=for-the-badge" alt="ASUS RT-AC68U" />
-    <img src="https://img.shields.io/badge/OpenWrt-24.10.8%20(bcm53xx)-22c55e?style=for-the-badge" alt="OpenWrt 24.10.8" />
-    <img src="https://img.shields.io/badge/Version-v2.0.0%20Audited-10b981?style=for-the-badge" alt="v2.0.0" />
+    <img src="https://img.shields.io/badge/Wi--Fi-2.4GHz%20%2B%205GHz%20VHT80%20(b43--next)-22c55e?style=for-the-badge" alt="Dual-Band Wi-Fi" />
+    <img src="https://img.shields.io/badge/Kernel-Linux%206.18%20%7C%2024.10.8%20LTS-10b981?style=for-the-badge" alt="Kernel" />
     <img src="https://img.shields.io/badge/VPN-PassWall2%20%7C%20Xray%20%7C%20sing--box%20%7C%20WG-8b5cf6?style=for-the-badge" alt="VPN" />
     <img src="https://img.shields.io/badge/Arcade-10%20HTML5%20%2B%20EmulatorJS-f59e0b?style=for-the-badge" alt="Arcade" />
   </p>
 </div>
+
+> 🎉 **جدید در نسخه `v3.0.0-wifi`:** وای‌فای داخلی دو‌باند **ASUS RT-AC68U (BCM4360)** با درایور متن‌باز **`kmod-b43-next`** روی کرنل مدرن **Linux 6.18** کاملاً فعال است! در بوت اول هر دو شبکه **`RT-AC68U-Arsin-2G`** و **`RT-AC68U-Arsin-5G` (VHT80 — 866.7 Mbps)** با رمز پیش‌فرض `arsin1234` به‌صورت خودکار روشن می‌شوند. دانلود از [Release v3.0.0-wifi](../../releases/tag/v3.0.0-wifi).
 
 ---
 
