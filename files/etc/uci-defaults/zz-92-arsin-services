@@ -49,18 +49,29 @@ if [ -f /etc/config/ksmbd ]; then
 	uci set ksmbd.@globals[0].name='RT-AC68U-Arsin'
 	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
 	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'
+	uci set ksmbd.@globals[0].allow_guest_ipc='1'
+	uci set ksmbd.@globals[0].allow_legacy_protocols='1'
 
-	for PAIR in "usb_share:USB:/mnt/usb" "router_share:RouterShare:/srv/share" "pxe_share:PXE:/var/run/arsin_pxe" "pxe_iso:PXE-ISO:/tmp/pxe-mounts" "sw_share:Software:/var/run/arsin_software" "drv_share:Drivers:/var/run/arsin_drivers" "tools_share:Tools:/var/run/arsin_tools"; do
-		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
+	for PAIR in "usb_share:USB:/mnt/usb:no" "router_share:RouterShare:/srv/share:no" "pxe_share:PXE:/var/run/arsin_pxe:no" "pxe_iso:PXE-ISO:/tmp/pxe-mounts:yes" "sw_share:Software:/var/run/arsin_software:no" "drv_share:Drivers:/var/run/arsin_drivers:no" "tools_share:Tools:/var/run/arsin_tools:no"; do
+		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; REST2="${REST#*:}"; SPATH="${REST2%:*}"; SRO="${REST2##*:}"
 		uci -q delete "ksmbd.$SID"
 		uci set "ksmbd.$SID=share"
 		uci set "ksmbd.$SID.name=$SNAME"
 		uci set "ksmbd.$SID.path=$SPATH"
-		uci set "ksmbd.$SID.read_only=no"
+		uci set "ksmbd.$SID.read_only=$SRO"
 		uci set "ksmbd.$SID.guest_ok=yes"
+		uci set "ksmbd.$SID.force_root=1"
 		uci set "ksmbd.$SID.create_mask=0666"
 		uci set "ksmbd.$SID.dir_mask=0777"
 	done
+
+	# Create authenticated SMB3 user 'arsin' / 'arsin123' so Windows 11 24H2/26H2 WinPE (which blocks Guest SMB) mounts cleanly!
+	grep -q '^arsin:' /etc/passwd 2>/dev/null || echo 'arsin:x:1000:1000:ArsinPXE:/tmp:/bin/false' >> /etc/passwd
+	grep -q '^arsin:' /etc/group 2>/dev/null || echo 'arsin:x:1000:' >> /etc/group
+	if command -v ksmbd.adduser >/dev/null 2>&1; then
+		ksmbd.adduser -d arsin >/dev/null 2>&1 || true
+		ksmbd.adduser -a arsin -p arsin123 >/dev/null 2>&1 || true
+	fi
 
 	uci commit ksmbd
 	/etc/init.d/ksmbd enable 2>/dev/null || true

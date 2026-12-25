@@ -1207,8 +1207,13 @@ class LanShareHandler(BaseHTTPRequestHandler):
             if entry.is_file() and Path(entry.name).suffix.lower() in (".srt", ".vtt"):
                 subtitles_in_dir.add(Path(entry.name).stem.lower())
 
+        hidden_set = {
+            h.lower() for h in self.state.config.get_options().get("hidden_folders", [])
+        }
+        hidden_set.add(".arsin_trash")
+
         for entry in entries:
-            if entry.name == ".arsin_trash":
+            if entry.name.lower() in hidden_set:
                 continue
             try:
                 is_dir = entry.is_dir(follow_symlinks=False)
@@ -1287,6 +1292,9 @@ class LanShareHandler(BaseHTTPRequestHandler):
         results: List[Dict[str, Any]] = []
         max_results = 250
 
+        hidden_set = {
+            h.lower() for h in self.state.config.get_options().get("hidden_folders", [])
+        }
         for s in shares_to_scan:
             if not s:
                 continue
@@ -1296,7 +1304,7 @@ class LanShareHandler(BaseHTTPRequestHandler):
             for dirpath, dirnames, filenames in os.walk(root):
                 # Skip hidden / system heavy dirs
                 dirnames[:] = [
-                    d for d in dirnames if not d.startswith(".") and d not in (".arsin_trash", "$RECYCLE.BIN", "System Volume Information", "node_modules")
+                    d for d in dirnames if not d.startswith(".") and d.lower() not in hidden_set and d not in (".arsin_trash", "$RECYCLE.BIN", "System Volume Information", "node_modules")
                 ]
                 cur = Path(dirpath)
                 for name in filenames + dirnames:

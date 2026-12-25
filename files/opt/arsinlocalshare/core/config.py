@@ -337,6 +337,7 @@ class ConfigManager:
                 "guest_writable": False,
                 "guest_temp_folder": guest_tmp,
                 "guest_temp_ttl_hours": 24,
+                "hidden_folders": ["$RECYCLE.BIN", "System Volume Information", ".arsin_trash", "arcade"],
                 "share_links": [],
                 "shares": shares,
                 "users": [
@@ -369,6 +370,7 @@ class ConfigManager:
             "guest_writable": False,
             "guest_temp_folder": str(BASE_DIR / "GuestTemp"),
             "guest_temp_ttl_hours": 24,  # 0 = never auto-delete
+            "hidden_folders": ["$RECYCLE.BIN", "System Volume Information", ".arsin_trash"],
             "share_links": [],
             "shares": [
                 {
@@ -464,7 +466,7 @@ class ConfigManager:
         allowed = {
             "server_name", "use_trash", "read_only_lock", "max_upload_mb",
             "allow_clipboard", "guest_enabled", "guest_folder", "guest_writable",
-            "guest_temp_folder", "guest_temp_ttl_hours",
+            "guest_temp_folder", "guest_temp_ttl_hours", "hidden_folders",
         }
         with self._lock:
             for k, v in kwargs.items():
@@ -473,6 +475,21 @@ class ConfigManager:
                         self.data[k] = bool(v)
                     elif k in ("max_upload_mb", "guest_temp_ttl_hours"):
                         self.data[k] = max(0, int(v))
+                    elif k == "hidden_folders":
+                        if isinstance(v, str):
+                            raw_list = [x.strip() for x in v.replace("\r", "\n").replace(",", "\n").split("\n") if x.strip()]
+                        elif isinstance(v, list):
+                            raw_list = [str(x).strip() for x in v if str(x).strip()]
+                        else:
+                            raw_list = []
+                        # Deduplicate preserving order
+                        seen_h = set()
+                        clean_h = []
+                        for item in raw_list:
+                            if item.lower() not in seen_h:
+                                seen_h.add(item.lower())
+                                clean_h.append(item[:120])
+                        self.data[k] = clean_h
                     elif k == "server_name":
                         val = str(v).strip()
                         if val:
@@ -500,6 +517,7 @@ class ConfigManager:
                 "guest_writable": bool(self.data.get("guest_writable", False)),
                 "guest_temp_folder": str(self.data.get("guest_temp_folder", str(BASE_DIR / "GuestTemp"))),
                 "guest_temp_ttl_hours": int(self.data.get("guest_temp_ttl_hours", 24)),
+                "hidden_folders": list(self.data.get("hidden_folders", ["$RECYCLE.BIN", "System Volume Information", ".arsin_trash"])),
             }
 
     def list_guest_shares(self) -> List[Dict[str, Any]]:

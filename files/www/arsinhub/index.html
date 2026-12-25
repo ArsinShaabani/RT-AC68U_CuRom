@@ -5,13 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ArsinHub — مرکز کنترل هوشمند ASUS RT-AC68U</title>
 <style>
-:root{
-  --bg:#070b16;--card:#10172a;--card2:#16203b;--border:#243255;
-  --accent:#38bdf8;--accent2:#8b5cf6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
-  --text:#f1f5f9;--muted:#94a3b8;
+:root, [data-theme="gradient-ui"]{
+  --bg:#050510;--bg-grad:radial-gradient(circle at 20% 0%,rgba(139,92,246,.36),transparent 45%),radial-gradient(circle at 85% 15%,rgba(6,182,212,.26),transparent 42%),radial-gradient(circle at 55% 95%,rgba(236,72,153,.20),transparent 48%),linear-gradient(180deg,#050510 0%,#0a091e 100%);
+  --card:rgba(17,18,41,.80);--card2:rgba(26,27,58,.86);--border:rgba(139,92,246,.28);
+  --accent:#8b5cf6;--accent2:#06b6d4;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#94a3b8;
+}
+[data-theme="glassmorphism"]{
+  --bg:#070b19;--bg-grad:radial-gradient(circle at 15% 15%,rgba(56,189,248,.24),transparent 42%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.24),transparent 45%),linear-gradient(180deg,#060916 0%,#0b1228 100%);
+  --card:rgba(255,255,255,.068);--card2:rgba(255,255,255,.105);--border:rgba(255,255,255,.16);
+  --accent:#38bdf8;--accent2:#a855f7;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#cbd5e1;
+}
+[data-theme="dark-ui"]{
+  --bg:#09090b;--bg-grad:linear-gradient(180deg,#09090b 0%,#121216 100%);
+  --card:#121216;--card2:#18181b;--border:#27272a;
+  --accent:#7c6bff;--accent2:#22c55e;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#fafafa;--muted:#a1a1aa;
+}
+[data-theme="y2k-chrome"]{
+  --bg:#090a12;--bg-grad:radial-gradient(circle at 15% 10%,rgba(0,240,255,.22),transparent 42%),radial-gradient(circle at 85% 15%,rgba(255,0,200,.22),transparent 44%),linear-gradient(180deg,#090a12 0%,#101325 100%);
+  --card:rgba(16,19,37,.86);--card2:rgba(25,30,56,.90);--border:rgba(0,240,255,.32);
+  --accent:#00f0ff;--accent2:#ff00c8;--green:#ccff00;--amber:#fbbf24;--red:#ff3366;
+  --text:#f8fafc;--muted:#a5b4fc;
+}
+[data-theme="bento-grid"]{
+  --bg:#f3f4f8;--bg-grad:linear-gradient(180deg,#f3f4f8 0%,#e8ecf4 100%);
+  --card:#ffffff;--card2:#f8fafc;--border:#cbd5e1;
+  --accent:#6366f1;--accent2:#10b981;--green:#059669;--amber:#d97706;--red:#dc2626;
+  --text:#0f172a;--muted:#475569;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at 80% 0%,#1e1b4b 0%,var(--bg) 50%);color:var(--text);min-height:100vh}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg-grad);background-color:var(--bg);color:var(--text);min-height:100vh}
 a{color:inherit;text-decoration:none}
 .wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
 header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:22px}
@@ -58,7 +83,14 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
         <small id="metaLine">OpenWrt 24.10.8 • VPN + ArsinLocalShare + ArsinArcade + NAS</small>
       </div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="themeSel" onchange="setAetheriaTheme(this.value)" style="background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:700;cursor:pointer">
+        <option value="gradient-ui">🌌 Aurora Neural</option>
+        <option value="glassmorphism">💎 Obsidian Frost</option>
+        <option value="dark-ui">🖤 Linear Pro</option>
+        <option value="y2k-chrome">⚡ HyperChrome</option>
+        <option value="bento-grid">☀️ Kinetic Bento</option>
+      </select>
       <span class="pill" id="vpnPill">🔒 VPN: بررسی...</span>
       <span class="pill" id="usbPill">💾 USB: بررسی...</span>
     </div>
@@ -87,6 +119,13 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
 
 <script>
 const H = location.hostname || '192.168.1.1';
+function setAetheriaTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem('aetheria_theme', t); }catch(e){}
+  const sel = document.getElementById('themeSel');
+  if(sel && sel.value !== t) sel.value = t;
+}
+setAetheriaTheme(localStorage.getItem('aetheria_theme') || 'gradient-ui');
 
 const APPS = [
   {ico:'🖥️', name:'ArsinPXE & Repair Shop (بوت شبکه ویندوز)', desc:'نصب شبکه ویندوز ۷/۱۰/۱۱ و WinPE/لینوکس روی لپ‌تاپ و PC مشتریان از طریق کابل LAN + آرشیو نرم‌افزار، درایور و اسکریپت Post-Install.', url:`http://${H}:8095/`, tag:'PXE / Shop'},

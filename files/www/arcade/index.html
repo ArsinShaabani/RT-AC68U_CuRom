@@ -5,13 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ArsinArcade — مرکز بازی و کنسول کلاسیک RT-AC68U</title>
 <style>
-:root{
-  --bg:#090d1a;--card:#11182c;--card2:#17203a;--border:#253257;
-  --accent:#38bdf8;--accent2:#a855f7;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
-  --text:#f1f5f9;--muted:#94a3b8;
+:root, [data-theme="gradient-ui"]{
+  --bg:#050510;--bg-grad:radial-gradient(circle at 20% 0%,rgba(139,92,246,.34),transparent 45%),radial-gradient(circle at 85% 15%,rgba(6,182,212,.26),transparent 42%),radial-gradient(circle at 55% 95%,rgba(236,72,153,.20),transparent 48%),linear-gradient(180deg,#050510 0%,#0a091e 100%);
+  --card:rgba(17,18,41,.82);--card2:rgba(26,27,58,.86);--border:rgba(139,92,246,.28);
+  --accent:#8b5cf6;--accent2:#06b6d4;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#94a3b8;
+}
+[data-theme="glassmorphism"]{
+  --bg:#070b19;--bg-grad:radial-gradient(circle at 15% 15%,rgba(56,189,248,.24),transparent 42%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.24),transparent 45%),linear-gradient(180deg,#060916 0%,#0b1228 100%);
+  --card:rgba(255,255,255,.065);--card2:rgba(255,255,255,.10);--border:rgba(255,255,255,.15);
+  --accent:#38bdf8;--accent2:#a855f7;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#cbd5e1;
+}
+[data-theme="dark-ui"]{
+  --bg:#09090b;--bg-grad:linear-gradient(180deg,#09090b 0%,#121216 100%);
+  --card:#121216;--card2:#18181b;--border:#27272a;
+  --accent:#7c6bff;--accent2:#22c55e;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#fafafa;--muted:#a1a1aa;
+}
+[data-theme="y2k-chrome"]{
+  --bg:#090a12;--bg-grad:radial-gradient(circle at 15% 10%,rgba(0,240,255,.22),transparent 42%),radial-gradient(circle at 85% 15%,rgba(255,0,200,.20),transparent 42%),linear-gradient(180deg,#090a12 0%,#101325 100%);
+  --card:rgba(16,19,37,.86);--card2:rgba(25,30,56,.90);--border:rgba(0,240,255,.32);
+  --accent:#00f0ff;--accent2:#ff00c8;--green:#ccff00;--amber:#fbbf24;--red:#ff3366;
+  --text:#f8fafc;--muted:#a5b4fc;
+}
+[data-theme="bento-grid"]{
+  --bg:#f3f4f8;--bg-grad:linear-gradient(180deg,#f3f4f8 0%,#e9ecf5 100%);
+  --card:#ffffff;--card2:#f8fafc;--border:#cbd5e1;
+  --accent:#6366f1;--accent2:#10b981;--green:#059669;--amber:#d97706;--red:#dc2626;
+  --text:#0f172a;--muted:#475569;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at top right,#172554 0%,var(--bg) 52%);color:var(--text);min-height:100vh}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg-grad);background-color:var(--bg);color:var(--text);min-height:100vh}
 a{color:inherit;text-decoration:none}
 header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(9,13,26,.82);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .brand{display:flex;align-items:center;gap:12px}
@@ -69,24 +94,27 @@ main{max-width:1220px;margin:0 auto;padding:22px 18px 60px}
     </div>
   </div>
   <div class="nav-btns">
+    <select id="themeSel" class="btn" onchange="setAetheriaTheme(this.value)" title="تم AETHERIA">
+      <option value="gradient-ui">🌌 Aurora Neural</option>
+      <option value="glassmorphism">💎 Obsidian Frost</option>
+      <option value="dark-ui">🖤 Linear Pro</option>
+      <option value="y2k-chrome">⚡ HyperChrome</option>
+      <option value="bento-grid">☀️ Kinetic Bento</option>
+    </select>
     <a class="btn" id="hubLink" href="#">🏠 داشبورد روتر</a>
+    <a class="btn" id="pxeLink" href="#">🖥️ ایستگاه PXE</a>
     <a class="btn" id="shareLink" href="#">📁 آپلود رام (ArsinLocalShare)</a>
   </div>
 </header>
 
 <main>
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('html5',this)">⚡ بازی‌های آفلاین فوری (HTML5)</button>
-    <button class="tab" onclick="switchTab('retro',this)">🕹️ شبیه‌ساز کنسول کلاسیک (EmulatorJS)</button>
+    <button class="tab active" onclick="switchTab('retro',this)">🕹️ شبیه‌ساز کنسول کلاسیک (EmulatorJS)</button>
+    <button class="tab" onclick="switchTab('html5',this)">⚡ بازی‌های آفلاین فوری (HTML5)</button>
   </div>
 
-  <!-- TAB 1: BUILT-IN HTML5 GAMES -->
-  <section id="tab-html5" class="section active">
-    <div class="grid" id="html5Grid"></div>
-  </section>
-
-  <!-- TAB 2: RETRO EMULATORJS -->
-  <section id="tab-retro" class="section">
+  <!-- TAB 1 (DEFAULT): RETRO EMULATORJS -->
+  <section id="tab-retro" class="section active">
     <div class="panel">
       <div class="status-row">
         <div>
@@ -140,6 +168,11 @@ main{max-width:1220px;margin:0 auto;padding:22px 18px 60px}
       <div class="rom-list" id="romList"></div>
     </div>
   </section>
+
+  <!-- TAB 2: BUILT-IN HTML5 GAMES -->
+  <section id="tab-html5" class="section">
+    <div class="grid" id="html5Grid"></div>
+  </section>
 </main>
 
 <!-- GAME / EMULATOR PLAYER MODAL -->
@@ -160,7 +193,16 @@ main{max-width:1220px;margin:0 auto;padding:22px 18px 60px}
 <script>
 const host = location.hostname || '192.168.1.1';
 document.getElementById('hubLink').href = `http://${host}:8888/`;
+document.getElementById('pxeLink').href = `http://${host}:8095/`;
 document.getElementById('shareLink').href = `http://${host}:8080/`;
+
+function setAetheriaTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem('aetheria_theme', t); }catch(e){}
+  const sel = document.getElementById('themeSel');
+  if(sel && sel.value !== t) sel.value = t;
+}
+setAetheriaTheme(localStorage.getItem('aetheria_theme') || 'gradient-ui');
 
 const HTML5_GAMES = [
   {id:'snake', icon:'🐍', name:'Neon Snake', fa:'مار نئونی', desc:'بازی کلاسیک مار با سرعت تدریجی، رکورد محلی و کنترل لمسی/کیبورد.', tags:['آفلاین','لمسی + کیبورد']},
@@ -383,6 +425,7 @@ dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
 dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleRomFile(e.dataTransfer.files[0]); });
 
 renderHtml5();
+loadUsbRoms();
 </script>
 </body>
 </html>

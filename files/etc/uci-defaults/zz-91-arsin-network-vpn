@@ -39,4 +39,11 @@ uci set firewall.@defaults[0].flow_offloading='0'
 uci set firewall.@defaults[0].flow_offloading_hw='0'
 uci commit firewall
 
+# CRITICAL FOR INSTANT PXE NETBOOT ON LAN PORTS:
+# Disable bridge STP on br-lan so customer PCs plugged into LAN1-4 enter forwarding state in 0ms (no 3-8s DHCP timeout!)
+if uci -q get network.@device[0].name 2>/dev/null | grep -q '^br-lan$'; then
+	uci set network.@device[0].stp='0'
+	uci commit network
+fi
+
 exit 0

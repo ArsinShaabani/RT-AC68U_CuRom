@@ -1,6 +1,7 @@
 #!/bin/sh
-# ArsinPXE v4.1 — Smart Zero-Extract Gigabit iPXE Boot Menu (Windows + WinPE + Ubuntu + Debian/Cutefish + Fallback ISO)
-# Dynamically scans BOTH loop-mounted ISOs (/tmp/pxe-mounts) AND extracted folders on /mnt/usb/PXE!
+# ArsinPXE v4.2 — Visual AETHERIA-Styled Gigabit iPXE Boot Menu
+# Supports: Zero-Extract Loop-Mounted ISOs + Extracted Folders (Windows / WinPE / Linux)
+# Features: High-res ANSI Color Theme, Clean Friendly OS Names, Hotkeys, Configurable Timeout/Default
 
 echo "Content-Type: text/plain; charset=utf-8"
 echo "Cache-Control: no-store"
@@ -12,6 +13,13 @@ LAN_IP="$(get_lan_ip)"
 HTTP_BASE="http://${LAN_IP}:8095"
 PXE_ROOT="$(get_pxe_root)"
 MNT_BASE="/tmp/pxe-mounts"
+
+# Optional user config saved from ArsinPXE Web UI (/etc/arsin-pxe.conf)
+PXE_TITLE="ARSIN REPAIR SHOP  |  GIGABIT PXE STATION"
+PXE_TIMEOUT="60"
+PXE_DEFAULT="local"
+[ -f /etc/arsin-pxe.conf ] && . /etc/arsin-pxe.conf
+TIMEOUT_MS=$(( ${PXE_TIMEOUT:-60} * 1000 ))
 
 # Auto-mount any newly dropped .ISO files before rendering menu!
 [ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount >/dev/null 2>&1 || true
@@ -25,6 +33,25 @@ url_encode() {
 		-e 's/+/%2B/g' \
 		-e 's/(/%28/g' \
 		-e 's/)/%29/g'
+}
+
+# Clean up raw ISO filenames into neat, readable repair-shop titles
+pretty_name() {
+	printf '%s' "$1" | sed \
+		-e 's/\.iso$//I' \
+		-e 's/^en-us_//I; s/^en_//I' \
+		-e 's/_dvd_[0-9a-fA-F]\{6,\}$//I' \
+		-e 's/_updated_[a-zA-Z]*_[0-9]\{4\}//I' \
+		-e 's/windows_11_business_editions_version_/Windows 11 Business /I' \
+		-e 's/windows_11_/Windows 11 /I' \
+		-e 's/windows_10_v/Windows 10 /I' \
+		-e 's/windows_10_/Windows 10 /I' \
+		-e 's/windows_7_/Windows 7 /I' \
+		-e 's/aio_16in1/AIO 16-in-1/I' \
+		-e 's/\.Boot\.Disk\.WinPE//I' \
+		-e 's/[_.]/ /g' \
+		-e 's/  */ /g' \
+		-e 's/^ //; s/ $//' | cut -c1-56
 }
 
 find_ci_file() {
@@ -48,30 +75,44 @@ WIN_IDX=0
 PE_IDX=0
 LNX_IDX=0
 RAW_IDX=0
+KEY_IDX=0
+
+next_key() {
+	KEY_IDX=$((KEY_IDX + 1))
+	if [ "$KEY_IDX" -le 9 ]; then
+		echo "$KEY_IDX"
+	else
+		echo ""
+	fi
+}
 
 # Helper to register a Windows Installer (either loop-mounted ISO or extracted folder)
 add_win_entry() {
-	local label="$1" url_prefix="$2" share_name="$3" share_sub="$4" dir="$5"
-	local wim bcd bcd_efi sdi
+	local raw_label="$1" badge="$2" url_prefix="$3" share_name="$4" share_sub="$5" dir="$6"
+	local wim bcd bcd_efi sdi clean k kopt
 	wim=$(find_ci_file "$dir" "sources/boot.wim" "SOURCES/BOOT.WIM" "Sources/boot.wim") || return 1
 	bcd=$(find_ci_file "$dir" "boot/bcd" "boot/BCD" "BOOT/BCD" "Boot/BCD" || echo "boot/bcd")
 	bcd_efi=$(find_ci_file "$dir" "efi/microsoft/boot/bcd" "EFI/Microsoft/Boot/BCD" "EFI/MICROSOFT/BOOT/BCD" || echo "$bcd")
 	sdi=$(find_ci_file "$dir" "boot/boot.sdi" "boot/BOOT.SDI" "BOOT/BOOT.SDI" "Boot/boot.sdi" || echo "boot/boot.sdi")
 
 	WIN_IDX=$((WIN_IDX + 1))
+	KEY_IDX=$((KEY_IDX + 1))
+	clean=$(pretty_name "$raw_label")
+	k=""; kopt=""
+	if [ "$KEY_IDX" -le 9 ]; then k="$KEY_IDX"; kopt="--key ${k}"; fi
 	local enc_sub
 	enc_sub=$(url_encode "$share_sub")
-	printf 'item win_%d    [WIN]  Install %s\n' "$WIN_IDX" "$label" >> "$TMP_MENU.win"
+	printf 'item %s win_%d    [%s]  %s  (%s)\n' "$kopt" "$WIN_IDX" "${k:-W}" "$clean" "$badge" >> "$TMP_MENU.win"
 	cat <<EOF >> "$TMP_TARGETS"
 
 :win_${WIN_IDX}
-echo =================================================================
-echo   ArsinPXE Gigabit Windows Installer: ${label}
-echo   Loading boot.wim via HTTP + Auto-SMB3 Setup Injector...
-echo =================================================================
+echo ========================================================================
+echo   ArsinPXE Gigabit Windows Installer: ${clean}
+echo   Loading WinPE via Gigabit HTTP + Auto SMB3 Setup Injector...
+echo ========================================================================
 kernel \${base_url}/boot/wimboot
-initrd \${base_url}/cgi-bin/winpe-script.sh?type=ini                              winpeshl.ini
-initrd \${base_url}/cgi-bin/winpe-script.sh?type=bat&share=${share_name}&sub=${enc_sub} ArsinInstall.bat
+initrd -n winpeshl.ini     \${base_url}/cgi-bin/winpe-script.sh?type=ini
+initrd -n ArsinInstall.bat \${base_url}/cgi-bin/winpe-script.sh?type=bat&share=${share_name}&sub=${enc_sub}
 iseq \${platform} efi && initrd -n bcd ${url_prefix}/${bcd_efi} || initrd -n bcd ${url_prefix}/${bcd}
 initrd -n boot.sdi ${url_prefix}/${sdi}
 initrd -n boot.wim ${url_prefix}/${wim}
@@ -81,19 +122,23 @@ EOF
 
 # Helper to register a WinPE Rescue image
 add_pe_entry() {
-	local label="$1" url_prefix="$2" dir="$3"
-	local wim bcd bcd_efi sdi
+	local raw_label="$1" badge="$2" url_prefix="$3" dir="$4"
+	local wim bcd bcd_efi sdi clean k kopt
 	wim=$(find_ci_file "$dir" "sources/boot.wim" "SOURCES/BOOT.WIM" "boot.wim" "BOOT.WIM") || return 1
 	bcd=$(find_ci_file "$dir" "boot/bcd" "boot/BCD" "BOOT/BCD" "Boot/BCD" || true)
 	bcd_efi=$(find_ci_file "$dir" "efi/microsoft/boot/bcd" "EFI/Microsoft/Boot/BCD" || echo "$bcd")
 	sdi=$(find_ci_file "$dir" "boot/boot.sdi" "boot/BOOT.SDI" "BOOT/BOOT.SDI" "Boot/boot.sdi" || true)
 
 	PE_IDX=$((PE_IDX + 1))
-	printf 'item pe_%d     [PE]   Rescue %s\n' "$PE_IDX" "$label" >> "$TMP_MENU.pe"
+	KEY_IDX=$((KEY_IDX + 1))
+	clean=$(pretty_name "$raw_label")
+	k=""; kopt=""
+	if [ "$KEY_IDX" -le 9 ]; then k="$KEY_IDX"; kopt="--key ${k}"; fi
+	printf 'item %s pe_%d     [%s]  %s  (%s)\n' "$kopt" "$PE_IDX" "${k:-P}" "$clean" "$badge" >> "$TMP_MENU.pe"
 	cat <<EOF >> "$TMP_TARGETS"
 
 :pe_${PE_IDX}
-echo Loading WinPE Rescue: ${label} via Gigabit HTTP...
+echo Loading WinPE Rescue: ${clean} via Gigabit HTTP...
 kernel \${base_url}/boot/wimboot
 EOF
 	[ -n "$bcd" ] && echo "iseq \${platform} efi && initrd -n bcd ${url_prefix}/${bcd_efi} || initrd -n bcd ${url_prefix}/${bcd}" >> "$TMP_TARGETS"
@@ -113,14 +158,13 @@ if [ -d "$MNT_BASE" ]; then
 		ENC_ID=$(url_encode "$ID")
 		URL_P="\${base_url}/iso-mounts/${ENC_ID}"
 
-		# A) Windows Installer ISO? (has boot.wim AND setup.exe / install.wim / install.esd)
+		# A) Windows Installer ISO? (has boot.wim AND setup.exe / install.wim / install.esd / install.swm)
 		if find_ci_file "$MNT" "sources/boot.wim" "SOURCES/BOOT.WIM" "Sources/boot.wim" >/dev/null 2>&1; then
-			if find_ci_file "$MNT" "setup.exe" "SETUP.EXE" "sources/install.wim" "sources/install.esd" "SOURCES/INSTALL.WIM" "SOURCES/INSTALL.ESD" >/dev/null 2>&1; then
-				add_win_entry "$ID (ISO)" "$URL_P" "PXE-ISO" "$ID" "$MNT"
+			if find_ci_file "$MNT" "setup.exe" "SETUP.EXE" "sources/install.wim" "sources/install.esd" "sources/install.swm" "SOURCES/INSTALL.WIM" "SOURCES/INSTALL.ESD" >/dev/null 2>&1; then
+				add_win_entry "$ID" "ISO Auto-SMB3" "$URL_P" "PXE-ISO" "$ID" "$MNT"
 				continue
 			else
-				# B) WinPE Rescue ISO (Active Password Changer, Strelec, Hiren's PE, etc.)
-				add_pe_entry "$ID (WinPE ISO)" "$URL_P" "$MNT"
+				add_pe_entry "$ID" "WinPE RAM" "$URL_P" "$MNT"
 				continue
 			fi
 		fi
@@ -129,7 +173,6 @@ if [ -d "$MNT_BASE" ]; then
 		CASPER_K=$(find_ci_file "$MNT" "casper/vmlinuz" "casper/vmlinuz.efi" || true)
 		CASPER_I=$(find_ci_file "$MNT" "casper/initrd" "casper/initrd.lz" "casper/initrd.gz" || true)
 		if [ -n "$CASPER_K" ] && [ -n "$CASPER_I" ]; then
-			# Locate original ISO URL for casper url= parameter
 			ISO_URL=""
 			for SUB in isos ISOs windows Windows; do
 				for CAND in "$PXE_ROOT/$SUB"/*.iso "$PXE_ROOT/$SUB"/*.ISO; do
@@ -142,11 +185,14 @@ if [ -d "$MNT_BASE" ]; then
 				done
 			done
 			LNX_IDX=$((LNX_IDX + 1))
-			printf 'item lnx_%d    [LNX]  Live %s (Ubuntu/Casper HTTP)\n' "$LNX_IDX" "$ID" >> "$TMP_MENU.lnx"
+			KEY_IDX=$((KEY_IDX + 1))
+			CLEAN=$(pretty_name "$ID")
+			K=""; KOPT=""; if [ "$KEY_IDX" -le 9 ]; then K="$KEY_IDX"; KOPT="--key ${K}"; fi
+			printf 'item %s lnx_%d    [%s]  %s  (Ubuntu HTTP, 12GB+ RAM)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
 			cat <<EOF >> "$TMP_TARGETS"
 
 :lnx_${LNX_IDX}
-echo Loading Ubuntu/Casper Live Kernel: ${ID} via Gigabit HTTP...
+echo Loading Ubuntu/Casper Live Kernel: ${CLEAN} via Gigabit HTTP...
 kernel ${URL_P}/${CASPER_K} initrd=$(basename "${CASPER_I}") boot=casper ip=dhcp ${ISO_URL:+url=${ISO_URL}} cloud-config-url=/dev/null quiet splash ---
 initrd ${URL_P}/${CASPER_I}
 boot || goto failed
@@ -161,11 +207,14 @@ EOF
 		if [ -n "$LIVE_K" ] && [ -n "$LIVE_I" ] && [ -n "$LIVE_SQ" ]; then
 			BK=$(basename "$LIVE_K"); BI=$(basename "$LIVE_I"); BS=$(basename "$LIVE_SQ")
 			LNX_IDX=$((LNX_IDX + 1))
-			printf 'item lnx_%d    [LNX]  Live %s (Debian/Live HTTP)\n' "$LNX_IDX" "$ID" >> "$TMP_MENU.lnx"
+			KEY_IDX=$((KEY_IDX + 1))
+			CLEAN=$(pretty_name "$ID")
+			K=""; KOPT=""; if [ "$KEY_IDX" -le 9 ]; then K="$KEY_IDX"; KOPT="--key ${K}"; fi
+			printf 'item %s lnx_%d    [%s]  %s  (Live HTTP)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
 			cat <<EOF >> "$TMP_TARGETS"
 
 :lnx_${LNX_IDX}
-echo Loading Live Linux: ${ID} via Gigabit HTTP...
+echo Loading Live Linux: ${CLEAN} via Gigabit HTTP...
 kernel ${URL_P}/live/${BK} initrd=${BI} boot=live components ip=dhcp fetch=${URL_P}/live/${BS}
 initrd ${URL_P}/live/${BI}
 boot || goto failed
@@ -181,7 +230,7 @@ if [ -d "$PXE_ROOT/windows" ]; then
 		[ -d "$D" ] || continue
 		NAME=$(basename "$D")
 		ENC=$(url_encode "$NAME")
-		add_win_entry "$NAME" "\${base_url}/usb-pxe/windows/${ENC}" "PXE" "windows/${NAME}" "$D" || true
+		add_win_entry "$NAME" "Folder" "\${base_url}/usb-pxe/windows/${ENC}" "PXE" "windows/${NAME}" "$D" || true
 	done
 fi
 
@@ -196,11 +245,14 @@ if [ -d "$PXE_ROOT/winpe" ]; then
 			case "$NAME" in
 				*.wim|*.WIM)
 					PE_IDX=$((PE_IDX + 1))
-					printf 'item pe_%d     [PE]   Boot %s\n' "$PE_IDX" "$NAME" >> "$TMP_MENU.pe"
+					KEY_IDX=$((KEY_IDX + 1))
+					CLEAN=$(pretty_name "$NAME")
+					K=""; KOPT=""; if [ "$KEY_IDX" -le 9 ]; then K="$KEY_IDX"; KOPT="--key ${K}"; fi
+					printf 'item %s pe_%d     [%s]  %s  (WIM)\n' "$KOPT" "$PE_IDX" "${K:-P}" "$CLEAN" >> "$TMP_MENU.pe"
 					cat <<EOF >> "$TMP_TARGETS"
 
 :pe_${PE_IDX}
-echo Loading WinPE WIM: ${NAME}...
+echo Loading WinPE WIM: ${CLEAN}...
 kernel \${base_url}/boot/wimboot
 initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}
 boot || goto failed
@@ -208,13 +260,47 @@ EOF
 					;;
 			esac
 		elif [ -d "$F" ]; then
-			add_pe_entry "$NAME" "\${base_url}/usb-pxe/winpe/${ENC}" "$F" || true
+			add_pe_entry "$NAME" "Folder" "\${base_url}/usb-pxe/winpe/${ENC}" "$F" || true
 		fi
 	done
 fi
 
-# 4. Fallback: Any unmounted raw .ISO in isos/ (SANBoot fallback if loop unavailable)
+# 4. Scan Extracted Linux/WinPE Folders & Fallback Unmounted .ISOs in $PXE_ROOT/isos/*
 if [ -d "$PXE_ROOT/isos" ]; then
+	for D in "$PXE_ROOT/isos"/*; do
+		[ -d "$D" ] || continue
+		NAME=$(basename "$D")
+		ENC=$(url_encode "$NAME")
+		URL_P="\${base_url}/usb-pxe/isos/${ENC}"
+		LIVE_K=$(find "$D/live" -maxdepth 1 -type f -name "vmlinuz*" 2>/dev/null | head -n 1 || true)
+		LIVE_I=$(find "$D/live" -maxdepth 1 -type f -name "initrd*" 2>/dev/null | head -n 1 || true)
+		LIVE_SQ=$(find "$D/live" -maxdepth 1 -type f -name "*.squashfs" 2>/dev/null | head -n 1 || true)
+		if [ -n "$LIVE_K" ] && [ -n "$LIVE_I" ] && [ -n "$LIVE_SQ" ]; then
+			BK=$(basename "$LIVE_K"); BI=$(basename "$LIVE_I"); BS=$(basename "$LIVE_SQ")
+			LNX_IDX=$((LNX_IDX + 1))
+			KEY_IDX=$((KEY_IDX + 1))
+			CLEAN=$(pretty_name "$NAME")
+			K=""; KOPT=""; if [ "$KEY_IDX" -le 9 ]; then K="$KEY_IDX"; KOPT="--key ${K}"; fi
+			printf 'item %s lnx_%d    [%s]  %s  (Folder HTTP)\n' "$KOPT" "$LNX_IDX" "${K:-L}" "$CLEAN" >> "$TMP_MENU.lnx"
+			cat <<EOF >> "$TMP_TARGETS"
+
+:lnx_${LNX_IDX}
+echo Loading Extracted Live Linux: ${CLEAN} via Gigabit HTTP...
+kernel ${URL_P}/live/${BK} initrd=${BI} boot=live components ip=dhcp fetch=${URL_P}/live/${BS}
+initrd ${URL_P}/live/${BI}
+boot || goto failed
+EOF
+			continue
+		fi
+		if find_ci_file "$D" "sources/boot.wim" "SOURCES/BOOT.WIM" >/dev/null 2>&1; then
+			if find_ci_file "$D" "setup.exe" "SETUP.EXE" >/dev/null 2>&1; then
+				add_win_entry "$NAME" "Folder" "$URL_P" "PXE" "isos/${NAME}" "$D" || true
+			else
+				add_pe_entry "$NAME" "Folder" "$URL_P" "$D" || true
+			fi
+		fi
+	done
+
 	for F in "$PXE_ROOT/isos"/*.iso "$PXE_ROOT/isos"/*.ISO; do
 		[ -f "$F" ] || continue
 		NAME=$(basename "$F")
@@ -222,55 +308,84 @@ if [ -d "$PXE_ROOT/isos" ]; then
 		is_mounted "$MNT_BASE/$ID" && continue
 		RAW_IDX=$((RAW_IDX + 1))
 		ENC=$(url_encode "$NAME")
-		printf 'item raw_%d    [ISO]  SANBoot %s\n' "$RAW_IDX" "$NAME" >> "$TMP_MENU.lnx"
+		CLEAN=$(pretty_name "$NAME")
+		printf 'item raw_%d    [I]  %s  (SANBoot)\n' "$RAW_IDX" "$CLEAN" >> "$TMP_MENU.lnx"
 		cat <<EOF >> "$TMP_TARGETS"
 
 :raw_${RAW_IDX}
-echo SANBooting ISO: ${NAME}...
+echo SANBooting ISO: ${CLEAN}...
 sanboot --no-describe --drive 0x80 \${base_url}/usb-pxe/isos/${ENC} || goto failed
 EOF
 	done
 fi
 
-# Emit final iPXE script!
+# Emit final AETHERIA-themed Visual iPXE Boot Menu!
 cat <<EOF
 #!ipxe
 set server_ip ${LAN_IP}
 set base_url ${HTTP_BASE}
 
+# High-Res Console + AETHERIA Midnight/Cyan Theme (safe fallback for Legacy BIOS)
+console --x 1024 --y 768 --left 32 --right 32 --top 24 --bottom 24 || console --x 800 --y 600 ||
+colour --rgb 0x0b1228 0 ||
+colour --rgb 0x38bdf8 6 ||
+colour --rgb 0xf8fafc 7 ||
+colour --rgb 0x34d399 2 ||
+colour --rgb 0xfbbf24 3 ||
+cpair --foreground 7 --background 0 0 ||
+cpair --foreground 6 --background 0 1 ||
+cpair --foreground 0 --background 6 2 ||
+cpair --foreground 3 --background 0 3 ||
+cpair --foreground 2 --background 0 4 ||
+
 :start
-menu ArsinPXE v4.1 — ASUS RT-AC68U Repair Shop Netboot (\${platform}/\${buildarch} | IP: \${net0/ip})
-item --gap -- ============== [ 1. WINDOWS INSTALLERS (Auto SMB3 Setup) ] ==============
+menu ${PXE_TITLE}  |  \${platform}/\${buildarch}  |  IP: \${net0/ip}  |  MAC: \${net0/mac}
+item --gap -- +--------------------------------------------------------------------------+
+item --gap -- |  >> WINDOWS OS INSTALLERS  (Auto SMB3 + Pre-Mapped Drivers D: / S: / T:) |
+item --gap -- +--------------------------------------------------------------------------+
 EOF
 if [ -s "$TMP_MENU.win" ]; then
 	cat "$TMP_MENU.win"
 else
-	echo "item --gap --   (Drop Windows 7/10/11 .ISO or folder into \\\\${LAN_IP}\\PXE\\windows\\)"
-fi
-
-echo "item --gap -- ============== [ 2. WINPE RESCUE & PASSWORD TOOLS ] ==================="
-if [ -s "$TMP_MENU.pe" ]; then
-	cat "$TMP_MENU.pe"
-else
-	echo "item --gap --   (Drop WinPE / Strelec / Hiren .iso or .wim into \\\\${LAN_IP}\\PXE\\winpe\\)"
-fi
-
-echo "item --gap -- ============== [ 3. LINUX LIVE & RESCUE ISOS ] ========================"
-if [ -s "$TMP_MENU.lnx" ]; then
-	cat "$TMP_MENU.lnx"
-else
-	echo "item --gap --   (Drop Ubuntu / Debian / Clonezilla .iso into \\\\${LAN_IP}\\PXE\\isos\\)"
+	echo "item --gap --      (Drop Windows .ISO or extracted folder into \\\\${LAN_IP}\\PXE\\windows\\)"
 fi
 
 cat <<'EOF'
-item --gap -- ============== [ 4. ONLINE & DIAGNOSTIC TOOLS ] =====================
-item netbootxyz [NET]  netboot.xyz (Online Linux / Rescue / MemTest86+ via Router VPN)
-item local      [HDD]  Boot from Local Hard Drive / SSD
-item sysinfo    [INF]  Show Client PC MAC / IP / BIOS-UEFI Info
-item shell      [CLI]  iPXE Interactive Shell
-item reboot     [SYS]  Reboot PC
-choose --timeout 60000 --default local selected || goto local
-goto ${selected}
+item --gap --
+item --gap -- +--------------------------------------------------------------------------+
+item --gap -- |  >> RESCUE, RECOVERY & PASSWORD TOOLS  (WinPE Gigabit RAM Boot)          |
+item --gap -- +--------------------------------------------------------------------------+
+EOF
+if [ -s "$TMP_MENU.pe" ]; then
+	cat "$TMP_MENU.pe"
+else
+	echo "item --gap --      (Drop WinPE / Strelec / Hiren .iso or .wim into \\\\${LAN_IP}\\PXE\\winpe\\)"
+fi
+
+cat <<'EOF'
+item --gap --
+item --gap -- +--------------------------------------------------------------------------+
+item --gap -- |  >> LINUX LIVE SYSTEMS & DIAGNOSTICS                                     |
+item --gap -- +--------------------------------------------------------------------------+
+EOF
+if [ -s "$TMP_MENU.lnx" ]; then
+	cat "$TMP_MENU.lnx"
+else
+	echo "item --gap --      (Drop Debian / Cutefish / Clonezilla .iso into \\\\${LAN_IP}\\PXE\\isos\\)"
+fi
+
+cat <<EOF
+item --gap --
+item --gap -- +--------------------------------------------------------------------------+
+item --gap -- |  >> QUICK ACTIONS & HARDWARE DIAGNOSTICS                                 |
+item --gap -- +--------------------------------------------------------------------------+
+item --key n netbootxyz [N]  netboot.xyz Online Catalog  (Linux / MemTest86+ / Rescue)
+item --key d local      [D]  Boot from Local Hard Drive / SSD  (Default)
+item --key i sysinfo    [I]  Show Client PC Network & Hardware Info
+item --key s shell      [S]  iPXE Interactive Command Shell
+item --key r reboot     [R]  Reboot PC
+choose --timeout ${TIMEOUT_MS} --default ${PXE_DEFAULT} selected || goto local
+goto \${selected}
 
 :local
 echo Booting from local disk...
@@ -278,17 +393,19 @@ exit 0
 
 :netbootxyz
 echo Chainloading netboot.xyz...
-iseq ${platform} efi && chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.efi || chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe
+iseq \${platform} efi && chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.efi || chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe
 goto start
 
 :sysinfo
-echo -----------------------------------------
-echo   Client IP  : ${net0/ip}
-echo   Client MAC : ${net0/mac}
-echo   Platform   : ${platform} (${buildarch})
-echo   PXE Server : ${server_ip}
-echo -----------------------------------------
-echo Press any key to return...
+echo ========================================================================
+echo   Client IP       : \${net0/ip} / \${net0/netmask}
+echo   Client MAC      : \${net0/mac}
+echo   Gateway / PXE   : \${net0/gateway}  (ArsinPXE: \${server_ip})
+echo   Firmware Mode   : \${platform} (\${buildarch})
+echo   Hostname / UUID : \${hostname} / \${uuid}
+echo   Product / Board : \${manufacturer} \${product}
+echo ========================================================================
+echo Press any key to return to ArsinPXE menu...
 prompt
 goto start
 
@@ -307,7 +424,7 @@ cat <<'EOF'
 
 :failed
 echo.
-echo [!] Boot failed! Press any key to return to ArsinPXE menu...
+echo [!] Boot failed! Check network/RAM or press any key to return to menu...
 prompt
 goto start
 EOF

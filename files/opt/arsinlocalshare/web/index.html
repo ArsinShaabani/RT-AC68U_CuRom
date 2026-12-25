@@ -12,34 +12,59 @@
   <link rel="apple-touch-icon" href="/assets/icon-192.png" />
   <title>ArsinLocalShare — اشتراک فایل تحت شبکه محلی</title>
   <style>
-    :root {
-      --bg: #0b1120;
-      --bg-elev: #111827;
-      --bg-card: #1e293b;
-      --bg-hover: #263449;
-      --border: #2e3d55;
-      --text: #f1f5f9;
+    :root, [data-theme="gradient-ui"] {
+      --bg: #050510;
+      --bg-elev: rgba(17, 18, 41, 0.92);
+      --bg-card: rgba(26, 27, 58, 0.88);
+      --bg-hover: rgba(42, 43, 92, 0.92);
+      --border: rgba(139, 92, 246, 0.30);
+      --text: #f8fafc;
       --text-muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-hover: #0ea5e9;
-      --accent: #818cf8;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --accent: #06b6d4;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #fb7185;
       --radius: 12px;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow: 0 12px 32px rgba(5, 5, 16, 0.55);
       --font: "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
     }
-    [data-theme="light"] {
-      --bg: #f1f5f9;
+    [data-theme="glassmorphism"] {
+      --bg: #070b19;
+      --bg-elev: rgba(15, 23, 46, 0.88);
+      --bg-card: rgba(255, 255, 255, 0.075);
+      --bg-hover: rgba(255, 255, 255, 0.13);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #a855f7;
+    }
+    [data-theme="y2k-chrome"] {
+      --bg: #090a12;
+      --bg-elev: #101325;
+      --bg-card: #161b33;
+      --bg-hover: #1f2647;
+      --border: rgba(0, 240, 255, 0.32);
+      --text: #f8fafc;
+      --text-muted: #a5b4fc;
+      --primary: #00f0ff;
+      --primary-hover: #00c8d6;
+      --accent: #ff00c8;
+    }
+    [data-theme="light"], [data-theme="bento-grid"] {
+      --bg: #f3f4f8;
       --bg-elev: #ffffff;
       --bg-card: #ffffff;
       --bg-hover: #e2e8f0;
       --border: #cbd5e1;
       --text: #0f172a;
       --text-muted: #64748b;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -965,7 +990,21 @@
                 <label style="color:var(--text-muted);font-size:0.8rem;">پاک‌سازی خودکار فایل‌های موقت مهمان (ساعت — ۰=خاموش):</label>
                 <input id="opt-guest-ttl" class="input" type="number" min="0" value="24" dir="ltr" />
               </div>
-              <button class="btn btn-primary btn-sm" onclick="adminSaveOptions()">💾 ذخیره تنظیمات سرور و مهمان</button>
+              <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+              <strong style="color:var(--primary);">🙈 پوشه‌های مخفی (در لیست فایل‌ها نمایش داده نشوند)</strong>
+              <div>
+                <label style="color:var(--text-muted);font-size:0.78rem;">نام پوشه‌ها را با ویرگول یا خط جدید بنویسید (مثلاً <code>$RECYCLE.BIN, System Volume Information, arcade, PXE</code>):</label>
+                <textarea id="opt-hidden-folders" class="input" rows="3" dir="ltr" placeholder="$RECYCLE.BIN, System Volume Information, arcade"></textarea>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;">
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('$RECYCLE.BIN')">$RECYCLE.BIN</button>
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('System Volume Information')">System Volume Info</button>
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('arcade')">arcade</button>
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('PXE')">PXE</button>
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('Roms')">Roms</button>
+                  <button type="button" class="btn btn-sm" onclick="toggleHiddenPreset('guest_temp')">guest_temp</button>
+                </div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="adminSaveOptions()">💾 ذخیره تنظیمات سرور و پوشه‌های مخفی</button>
             </div>
           </div>
 
@@ -1152,15 +1191,27 @@
       lang: localStorage.getItem("ls_lang") || "fa",
     };
 
-    // Theme & Language
+    // AETHERIA Theme Suite & Language
+    const AETHERIA_THEMES = [
+      { id: "gradient-ui", label: "🌌 Aurora Neural" },
+      { id: "glassmorphism", label: "💎 Obsidian Frost" },
+      { id: "y2k-chrome", label: "⚡ HyperChrome" },
+      { id: "bento-grid", label: "☀️ Kinetic Bento" },
+    ];
     function applyTheme(t) {
+      if (t === "dark") t = "gradient-ui";
+      if (t === "light") t = "bento-grid";
       document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("aetheria_theme", t);
       localStorage.setItem("ls_theme", t);
     }
-    applyTheme(localStorage.getItem("ls_theme") || "dark");
+    applyTheme(localStorage.getItem("aetheria_theme") || localStorage.getItem("ls_theme") || "gradient-ui");
     function toggleTheme() {
-      const cur = document.documentElement.getAttribute("data-theme");
-      applyTheme(cur === "dark" ? "light" : "dark");
+      const cur = document.documentElement.getAttribute("data-theme") || "gradient-ui";
+      const idx = AETHERIA_THEMES.findIndex(x => x.id === cur);
+      const next = AETHERIA_THEMES[(idx + 1) % AETHERIA_THEMES.length];
+      applyTheme(next.id);
+      toast("تم AETHERIA: " + next.label);
     }
     function applyLang(l) {
       state.lang = l;
@@ -2175,6 +2226,7 @@
           document.getElementById("opt-guest-folder").value = data.options.guest_folder || "";
           document.getElementById("opt-guest-temp").value = data.options.guest_temp_folder || "";
           document.getElementById("opt-guest-ttl").value = data.options.guest_temp_ttl_hours ?? 24;
+          document.getElementById("opt-hidden-folders").value = (data.options.hidden_folders || []).join(", ");
         }
 
         document.getElementById("adm-sessions-list").innerHTML = (data.sessions || []).map(s => `
@@ -2193,6 +2245,15 @@
       } catch (e) { toast("خطا: " + e.message); }
     }
 
+    function toggleHiddenPreset(name) {
+      const ta = document.getElementById("opt-hidden-folders");
+      const list = ta.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      const idx = list.findIndex(x => x.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(name);
+      ta.value = list.join(", ");
+    }
+
     async function adminSaveOptions() {
       try {
         const res = await api("/api/admin/options", {
@@ -2208,10 +2269,11 @@
             guest_folder: document.getElementById("opt-guest-folder").value.trim(),
             guest_temp_folder: document.getElementById("opt-guest-temp").value.trim(),
             guest_temp_ttl_hours: parseInt(document.getElementById("opt-guest-ttl").value || "24", 10),
+            hidden_folders: document.getElementById("opt-hidden-folders").value,
           }),
         });
         document.getElementById("brand-name").textContent = res.options.server_name;
-        toast("تنظیمات سرور ذخیره شد ✅");
+        toast("تنظیمات سرور و پوشه‌های مخفی ذخیره شد ✅");
         await loadShares();
       } catch (e) { toast("خطا: " + e.message); }
     }

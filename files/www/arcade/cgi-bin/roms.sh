@@ -75,13 +75,14 @@ USB_MOUNTED="false"
 if is_mounted "/mnt/usb"; then
 	USB_MOUNTED="true"
 	[ -d "$ROM_ROOT" ] && ln -sfn "$ROM_ROOT" /www/arcade/usb-roms
+	[ -d /mnt/usb/arcade/emulatorjs ] && ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
 fi
 
 OFFLINE_READY="false"
 [ -f "$EJS_LOCAL" ] && OFFLINE_READY="true"
 
 PSX_BIOS=""
-for b in scph5501.bin SCPH5501.BIN scph1001.bin SCPH1001.BIN psxonpsp660.bin; do
+for b in scph5501.bin SCPH5501.BIN scph1001.bin SCPH1001.BIN psxonpsp660.bin openbios.bin OPENBIOS.BIN; do
 	if [ -f "$ROM_ROOT/psx/$b" ]; then
 		PSX_BIOS="$b"
 		break
@@ -103,7 +104,7 @@ for SYS in nes snes sega segagg gba gb psx n64 atari2600; do
 			[ -f "$F" ] || continue
 			NAME=$(basename "$F")
 			case "$NAME" in
-				.*|README*|readme*|scph*.bin|SCPH*.BIN|psxonpsp*.bin) continue ;;
+				.*|README*|readme*|scph*.bin|SCPH*.BIN|psxonpsp*.bin|openbios*.bin|OPENBIOS*.BIN|*.cue|*.CUE) continue ;;
 			esac
 			SIZE=$(ls -ln "$F" 2>/dev/null | awk '{print $5}')
 			[ -z "$SIZE" ] && SIZE=0

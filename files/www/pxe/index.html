@@ -1,46 +1,108 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="gradient-ui">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ArsinPXE &amp; ArsinShop — ایستگاه نصب ویندوز شبکه و خدمات تعمیرات</title>
+<title>ArsinPXE &amp; ArsinShop Pro — ایستگاه تعمیرات و نصب شبکه ویندوز</title>
 <style>
-:root{
-  --bg:#060a15;--card:#0f172a;--card2:#16223e;--border:#24355a;
-  --accent:#38bdf8;--accent2:#8b5cf6;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
-  --text:#f1f5f9;--muted:#94a3b8;
+:root, [data-theme="gradient-ui"]{
+  --bg:#050510;
+  --bg-grad:radial-gradient(circle at 18% 0%,rgba(139,92,246,.36),transparent 46%),radial-gradient(circle at 86% 12%,rgba(6,182,212,.28),transparent 42%),radial-gradient(circle at 52% 96%,rgba(236,72,153,.20),transparent 48%),linear-gradient(180deg,#050510 0%,#0a091e 100%);
+  --card:rgba(17,18,41,.80);--card2:rgba(26,27,58,.86);--border:rgba(139,92,246,.28);
+  --accent:#8b5cf6;--accent2:#06b6d4;--pink:#ec4899;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#94a3b8;--code-bg:rgba(5,5,16,.72);
+  --btn-grad:linear-gradient(135deg,#6d28d9 0%,#db2777 52%,#0891b2 100%);
+}
+[data-theme="glassmorphism"]{
+  --bg:#070b19;
+  --bg-grad:radial-gradient(circle at 15% 15%,rgba(56,189,248,.25),transparent 44%),radial-gradient(circle at 85% 20%,rgba(168,85,247,.25),transparent 46%),linear-gradient(180deg,#060916 0%,#0b1228 100%);
+  --card:rgba(255,255,255,.068);--card2:rgba(255,255,255,.105);--border:rgba(255,255,255,.16);
+  --accent:#38bdf8;--accent2:#a855f7;--pink:#f472b6;--green:#34d399;--amber:#fbbf24;--red:#fb7185;
+  --text:#f8fafc;--muted:#cbd5e1;--code-bg:rgba(4,8,22,.55);
+  --btn-grad:linear-gradient(135deg,#38bdf8 0%,#818cf8 100%);
+}
+[data-theme="dark-ui"]{
+  --bg:#09090b;--bg-grad:linear-gradient(180deg,#09090b 0%,#121216 100%);
+  --card:#121216;--card2:#18181b;--border:#27272a;
+  --accent:#7c6bff;--accent2:#22c55e;--pink:#f43f5e;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;
+  --text:#fafafa;--muted:#a1a1aa;--code-bg:#09090b;
+  --btn-grad:linear-gradient(135deg,#7c6bff 0%,#4f46e5 100%);
+}
+[data-theme="y2k-chrome"]{
+  --bg:#090a12;
+  --bg-grad:radial-gradient(circle at 15% 10%,rgba(0,240,255,.22),transparent 42%),radial-gradient(circle at 85% 15%,rgba(255,0,200,.22),transparent 44%),linear-gradient(180deg,#090a12 0%,#101325 100%);
+  --card:rgba(16,19,37,.86);--card2:rgba(25,30,56,.90);--border:rgba(0,240,255,.32);
+  --accent:#00f0ff;--accent2:#ff00c8;--pink:#ff00c8;--green:#ccff00;--amber:#fbbf24;--red:#ff3366;
+  --text:#f8fafc;--muted:#a5b4fc;--code-bg:rgba(5,7,14,.78);
+  --btn-grad:linear-gradient(135deg,#00f0ff 0%,#ff00c8 100%);
+}
+[data-theme="bento-grid"]{
+  --bg:#f3f4f8;--bg-grad:linear-gradient(180deg,#f3f4f8 0%,#e8ecf4 100%);
+  --card:#ffffff;--card2:#f8fafc;--border:#cbd5e1;
+  --accent:#6366f1;--accent2:#10b981;--pink:#ec4899;--green:#059669;--amber:#d97706;--red:#dc2626;
+  --text:#0f172a;--muted:#475569;--code-bg:#f1f5f9;
+  --btn-grad:linear-gradient(135deg,#6366f1 0%,#10b981 100%);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(circle at 20% 0%,#1e1b4b 0%,var(--bg) 52%);color:var(--text);min-height:100vh}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg-grad);background-color:var(--bg);color:var(--text);min-height:100vh;line-height:1.55}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:20px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#0ea5e9,#8b5cf6);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 24px rgba(14,165,233,.32)}
-.brand h1{font-size:1.22rem;font-weight:800}
-.brand small{color:var(--muted);font-size:.82rem}
-.btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.18s}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 18px 70px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;padding:16px 20px;border-radius:20px;background:var(--card);border:1px solid var(--border);backdrop-filter:blur(20px);margin-bottom:18px;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.brand{display:flex;align-items:center;gap:13px}
+.logo{width:50px;height:50px;border-radius:15px;background:var(--btn-grad);display:grid;place-items:center;font-size:25px;box-shadow:0 8px 24px rgba(139,92,246,.38)}
+.brand h1{font-size:1.2rem;font-weight:800;letter-spacing:-.2px}
+.brand small{color:var(--muted);font-size:.8rem;display:block;margin-top:2px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--border);background:var(--card2);color:var(--text);padding:8px 13px;border-radius:11px;cursor:pointer;font-size:.83rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.18s}
 .btn:hover{border-color:var(--accent);transform:translateY(-1px)}
-.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
-.btn.ok{background:rgba(34,197,94,.16);border-color:var(--green);color:#86efac}
-.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.pill{padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700;background:rgba(148,163,184,.14);color:#cbd5e1}
-.pill.ok{background:rgba(34,197,94,.16);color:#86efac}
-.pill.warn{background:rgba(245,158,11,.16);color:#fcd34d}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
-.panel h2{font-size:1.02rem;margin-bottom:10px;display:flex;align-items:center;gap:8px}
-.item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.86rem}
-.item code{direction:ltr;color:#7dd3fc}
-.shares{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
-.share-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px}
-.share-card b{display:block;margin-bottom:4px;font-size:.92rem}
-.share-card code{display:block;direction:ltr;text-align:left;color:#7dd3fc;font-size:.82rem;background:rgba(6,10,21,.6);padding:5px 8px;border-radius:7px;margin-top:6px}
-pre{background:#020617;border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto;max-height:380px;direction:ltr;text-align:left;font-size:.78rem;color:#cbd5e1;line-height:1.5}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
-.step{background:var(--card2);border-radius:12px;padding:13px;border-right:3px solid var(--accent)}
-.step b{display:block;margin-bottom:4px;font-size:.88rem}
-.step p{font-size:.8rem;color:var(--muted);line-height:1.55}
+.btn.primary{background:var(--btn-grad);border:none;color:#fff;box-shadow:0 6px 20px rgba(139,92,246,.32)}
+.btn.ok{background:rgba(52,211,153,.15);border-color:var(--green);color:var(--green)}
+.btn.sm{padding:5px 10px;font-size:.77rem;border-radius:8px}
+
+/* Status Telemetry Ribbon */
+.telemetry{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 15px;backdrop-filter:blur(16px)}
+.stat .k{font-size:.76rem;color:var(--muted);margin-bottom:4px}
+.stat .v{font-size:1.06rem;font-weight:800;display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;background:#64748b;display:inline-block}
+.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+.dot.warn{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+
+/* Tabs */
+.tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.tab{padding:10px 16px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--muted);font-weight:700;font-size:.86rem;cursor:pointer;transition:.18s}
+.tab.active{background:var(--btn-grad);color:#fff;border-color:transparent;box-shadow:0 6px 20px rgba(139,92,246,.3)}
+.pane{display:none}
+.pane.active{display:block}
+
+/* Cards & Panels */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;backdrop-filter:blur(18px);margin-bottom:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.panel h2{font-size:1rem;font-weight:800;display:flex;align-items:center;gap:8px}
+.item{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.84rem}
+.item .meta{min-width:0}
+.item .nm{font-weight:700;word-break:break-word}
+.item .sub{font-size:.75rem;color:var(--muted);margin-top:2px}
+.pill{padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;background:rgba(148,163,184,.16);color:var(--muted);white-space:nowrap}
+.pill.ok{background:rgba(52,211,153,.16);color:var(--green)}
+.pill.warn{background:rgba(251,191,36,.16);color:var(--amber)}
+.pill.pe{background:rgba(6,182,212,.22);color:var(--accent2)}
+
+.shares{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.share-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.share-card b{font-size:.92rem}
+.share-card code{direction:ltr;text-align:left;color:var(--accent2);font-size:.8rem;background:var(--code-bg);padding:6px 9px;border-radius:8px;word-break:break-all}
+
+.input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--code-bg);color:var(--text);font-size:.86rem;outline:none}
+.input:focus{border-color:var(--accent)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+label.fld{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px;font-weight:700}
+
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:13px;padding:14px;overflow:auto;max-height:380px;direction:ltr;text-align:left;font-size:.77rem;color:var(--text);line-height:1.55;font-family:ui-monospace,'JetBrains Mono',Consolas,monospace}
+
+.toast{position:fixed;bottom:22px;left:22px;background:var(--card2);border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:12px;font-size:.85rem;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(12px);transition:.22s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translateY(0)}
 </style>
 </head>
 <body>
@@ -49,69 +111,176 @@ pre{background:#020617;border:1px solid var(--border);border-radius:12px;padding
     <div class="brand">
       <div class="logo">🖥️</div>
       <div>
-        <h1>ArsinPXE &amp; ArsinShop — ایستگاه نصب شبکه ویندوز و خدمات تعمیرات</h1>
-        <small>بوت شبکه PXE گیگابیتی (Legacy BIOS + UEFI 64/32) + آرشیو نرم‌افزار و درایور روی SSD USB 3.0</small>
+        <h1>ArsinPXE &amp; ArsinShop Pro v4.2</h1>
+        <small>ایستگاه مرکزی نصب شبکه ویندوز (BIOS + UEFI)، ابزار نجات WinPE، Wake-on-LAN و آرشیو مغازه</small>
       </div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn ok" href="tools/ArsinShop_PostInstall.bat" download>⬇️ دانلود ابزار Post-Install ویندوز (.bat)</a>
-      <a class="btn" id="hubBtn" href="#">🏠 داشبورد روتر</a>
-      <a class="btn" id="shareBtn" href="#">📁 مدیریت فایل SSD</a>
+    <div class="nav">
+      <select id="themeSel" class="btn" onchange="setAetheriaTheme(this.value)" title="تم AETHERIA">
+        <option value="gradient-ui">🌌 Aurora Neural</option>
+        <option value="glassmorphism">💎 Obsidian Frost</option>
+        <option value="dark-ui">🖤 Linear Pro</option>
+        <option value="y2k-chrome">⚡ HyperChrome</option>
+        <option value="bento-grid">☀️ Kinetic Bento</option>
+      </select>
+      <a class="btn ok" href="tools/ArsinShop_PostInstall.bat" download>⬇️ ابزار Post-Install (.bat)</a>
+      <a class="btn" id="hubBtn" href="#">🏠 ArsinHub</a>
+      <a class="btn" id="shareBtn" href="#">📁 مدیریت فایل</a>
+      <a class="btn" id="arcadeBtn" href="#">🎮 کنسول بازی</a>
     </div>
   </header>
 
-  <div class="pills">
-    <span class="pill" id="pUsb">💾 SSD USB 3.0: بررسی...</span>
-    <span class="pill" id="pTftp">📡 سرویس DHCP/TFTP PXE: بررسی...</span>
-    <span class="pill" id="pBoot">⚡ بوت‌لودر BIOS + UEFI + wimboot: بررسی...</span>
-    <span class="pill" id="pLoop">💿 موتور مانت خودکار ISO: بررسی...</span>
-    <button class="btn primary" style="padding:5px 12px;font-size:.8rem" onclick="rescanPxe()">🔄 اسکن و مانت خودکار ISOها</button>
+  <section class="telemetry">
+    <div class="stat"><div class="k">💾 حافظه SSD USB 3.0</div><div class="v" id="stUsb"><i class="dot"></i> بررسی...</div></div>
+    <div class="stat"><div class="k">📡 سرور PXE (DHCP + TFTP)</div><div class="v" id="stTftp"><i class="dot"></i> بررسی...</div></div>
+    <div class="stat"><div class="k">⚡ موتور مانت مستقیم ISO</div><div class="v" id="stLoop"><i class="dot"></i> بررسی...</div></div>
+    <div class="stat"><div class="k">📂 سرور شبکه SMB3 (ksmbd)</div><div class="v" id="stSmb"><i class="dot"></i> بررسی...</div></div>
+    <div class="stat"><div class="k">🖥️ سیستم‌های متصل LAN/PXE</div><div class="v" id="stCli">0 دستگاه</div></div>
+  </section>
+
+  <div class="tabs">
+    <button class="tab active" onclick="openTab('images',this)">💿 ایمیج‌های بوت شبکه</button>
+    <button class="tab" onclick="openTab('clients',this)">⚡ کلاینت‌های زنده و Wake-on-LAN</button>
+    <button class="tab" onclick="openTab('shop',this)">🧰 آرشیو نرم‌افزار و درایور مغازه</button>
+    <button class="tab" onclick="openTab('config',this)">⚙️ تنظیمات منوی بوت و لاگ زنده</button>
   </div>
 
-  <div class="panel" style="margin-bottom:18px">
-    <h2>🧰 پوشه‌های شبکه مغازه پس از بالا آمدن ویندوز مشتری (SMB3 پرسرعت)</h2>
-    <p style="font-size:.84rem;color:var(--muted)">بلافاصله پس از نصب ویندوز روی سیستم مشتری، کافی است ابزار <b>ArsinShop_PostInstall.bat</b> را اجرا کنید یا آدرس‌های زیر را در File Explorer باز کنید:</p>
-    <div class="shares" id="sharesGrid"></div>
-  </div>
+  <!-- TAB 1: OS IMAGES -->
+  <section id="tab-images" class="pane active">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div style="font-size:.84rem;color:var(--muted)">پشتیبانی همزمان از <b>فایل‌های ISO مستقیم (بدون اکسترکت)</b> و <b>پوشه‌های اکسترکت‌شده</b> — درایوهای <code>D:</code> (درایور)، <code>S:</code> (نرم‌افزار) و <code>T:</code> (ابزار) داخل محیط نصب ویندوز خودکار مپ می‌شوند!</div>
+      <button class="btn primary" onclick="rescanPxe()">🔄 اسکن و مانت خودکار ISOهای جدید</button>
+    </div>
 
-  <div class="grid">
+    <div class="grid">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2>🪟 نصاب‌های ویندوز (<code>PXE/windows/</code>)</h2><span class="pill ok" id="cntWin">0</span></div>
+        <div id="winList">در حال اسکن...</div>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2>🛠️ ابزارهای نجات WinPE</h2><span class="pill pe" id="cntPe">0</span></div>
+        <div id="peList">در حال اسکن...</div>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head"><h2>🐧 لینوکس Live و تست (<code>PXE/isos/</code>)</h2><span class="pill" id="cntIso">0</span></div>
+        <div id="isoList">در حال اسکن...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LIVE CLIENTS + WOL -->
+  <section id="tab-clients" class="pane">
     <div class="panel">
-      <h2>🪟 ایمیج‌های نصب ویندوز (<code>/mnt/usb/pxe/windows/</code>)</h2>
-      <div id="winList">در حال اسکن...</div>
+      <div class="panel-head">
+        <h2>🖥️ کامپیوترها و لپ‌تاپ‌های متصل به میز تعمیرات (LAN / WinPE)</h2>
+        <button class="btn sm" onclick="loadStatus()">🔄 بروزرسانی</button>
+      </div>
+      <div id="clientList">در حال دریافت لیست...</div>
     </div>
     <div class="panel">
-      <h2>🛠️ ابزارهای نجات WinPE (<code>/mnt/usb/pxe/winpe/</code>)</h2>
-      <div id="peList">در حال اسکن...</div>
+      <h2 style="margin-bottom:10px">⚡ روشن کردن کامپیوتر از راه دور (Wake-on-LAN)</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="wolMac" class="input" style="max-width:300px;direction:ltr" placeholder="00:E0:C5:32:D7:7A">
+        <button class="btn primary" onclick="sendWol()">⚡ ارسال سیگنال روشن‌شدن (Magic Packet)</button>
+      </div>
     </div>
+  </section>
+
+  <!-- TAB 3: ARSINSHOP POST-INSTALL -->
+  <section id="tab-shop" class="pane">
     <div class="panel">
-      <h2>🐧 فایل‌های ISO لینوکس و تست (<code>/mnt/usb/pxe/isos/</code>)</h2>
-      <div id="isoList">در حال اسکن...</div>
+      <div class="panel-head">
+        <h2>🧰 پوشه‌های شبکه مغازه پس از نصب ویندوز (SMB3 گیگابیتی)</h2>
+        <span class="pill ok">🔐 نام کاربری SMB3 ویندوز ۱۱: <code style="direction:ltr">arsin / arsin123</code></span>
+      </div>
+      <p style="font-size:.84rem;color:var(--muted)">روی هر سیستم مشتری پس از بالا آمدن ویندوز، فایل <b>ArsinShop_PostInstall.bat</b> را اجرا کنید تا درایوهای <code>S:</code>، <code>D:</code> و <code>T:</code> فوراً متصل شوند و گزارش سلامت SSD/HDD و باتری مشتری تولید شود.</p>
+      <div class="shares" id="sharesGrid"></div>
     </div>
-  </div>
+  </section>
 
-  <div class="panel" style="margin-bottom:18px">
-    <h2>📋 راهنمای سریع اضافه‌کردن ایمیج سیستم‌عامل برای شاگردان مغازه</h2>
-    <div class="steps">
-      <div class="step"><b>۱. نصب ویندوز ۷ / ۱۰ / ۱۱</b><p>فایل ISO ویندوز را در کامپیوتر اکسترکت کنید و پوشه آن را (مثلاً <code>Win11_24H2</code>) در مسیر <code>\\192.168.1.1\PXE\windows\</code> کپی کنید. منوی PXE خودکار آن را می‌شناسد و مستقیم <code>setup.exe</code> را اجرا می‌کند!</p></div>
-      <div class="step"><b>۲. ابزارهای نجات (Strelec / Hiren's)</b><p>فایل <code>.wim</code> یا پوشه اکسترکت‌شده WinPE را در <code>\\192.168.1.1\PXE\winpe\</code> قرار دهید تا در ۱۰ ثانیه روی رم بالا بیاید.</p></div>
-      <div class="step"><b>۳. لینوکس / Clonezilla / MemTest</b><p>فایل <code>.iso</code> را مستقیم در <code>\\192.168.1.1\PXE\isos\</code> بریزید. همچنین گزینه آنلاین <code>netboot.xyz</code> همیشه در منو آماده است.</p></div>
-      <div class="step"><b>۴. نصب نرم‌افزار و درایور بعد از ویندوز</b><p>پکیج‌های نرم‌افزاری را در <code>\Software</code> و درایورپک‌ها را در <code>\Drivers</code> بریزید. با اجرای <code>ArsinShop_PostInstall.bat</code> همه درایوها مپ می‌شوند و گزارش سلامت هارد و باتری مشتری هم نمایش داده می‌شود.</p></div>
+  <!-- TAB 4: CONFIG + LIVE LOGS + BOOT.IPXE PREVIEW -->
+  <section id="tab-config" class="pane">
+    <div class="panel">
+      <h2 style="margin-bottom:12px">🎨 شخصی‌سازی منوی بوت شبکه (iPXE)</h2>
+      <div class="form-grid">
+        <div>
+          <label class="fld">عنوان بالای منوی بوت PXE (انگلیسی):</label>
+          <input id="cfgTitle" class="input" dir="ltr" value="ARSIN REPAIR SHOP | GIGABIT PXE STATION">
+        </div>
+        <div>
+          <label class="fld">زمان انتظار قبل از بوت پیش‌فرض (ثانیه):</label>
+          <input id="cfgTimeout" class="input" type="number" min="5" max="300" dir="ltr" value="60">
+        </div>
+        <div>
+          <label class="fld">گزینه پیش‌فرض منوی بوت:</label>
+          <select id="cfgDefault" class="input" dir="ltr">
+            <option value="local">local (بوت از هارد سیستم)</option>
+            <option value="win_1">win_1 (اولین ویندوز لیست)</option>
+            <option value="pe_1">pe_1 (اولین WinPE نجات)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" onclick="savePxeConfig()">💾 ذخیره تنظیمات منوی بوت</button>
     </div>
-  </div>
 
-  <div class="panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-      <h2 style="margin:0">📜 پیش‌نمایش زنده منوی iPXE (<code>cgi-bin/boot.ipxe</code>)</h2>
-      <button class="btn primary" onclick="loadIpxePreview()">👁️ مشاهده اسکریپت زنده boot.ipxe</button>
+    <div class="grid">
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head">
+          <h2>📡 لاگ زنده DHCP / TFTP / SMB3</h2>
+          <button class="btn sm primary" onclick="loadLogs()">🔄 خواندن لاگ زنده</button>
+        </div>
+        <pre id="liveLogs">برای مشاهده پکت‌های زنده PXE روی «خواندن لاگ زنده» کلیک کنید...</pre>
+      </div>
+      <div class="panel" style="margin-bottom:0">
+        <div class="panel-head">
+          <h2>📜 پیش‌نمایش اسکریپت زنده <code>boot.ipxe</code></h2>
+          <button class="btn sm" onclick="loadIpxePreview()">👁️ بروزرسانی پیش‌نمایش</button>
+        </div>
+        <pre id="ipxePre">در حال آماده...</pre>
+      </div>
     </div>
-    <pre id="ipxePre">برای مشاهده اسکریپت زنده منوی PXE روی دکمه بالا کلیک کنید...</pre>
-  </div>
+  </section>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 const H = location.hostname || '192.168.1.1';
 document.getElementById('hubBtn').href = `http://${H}:8888/`;
 document.getElementById('shareBtn').href = `http://${H}:8080/`;
+document.getElementById('arcadeBtn').href = `http://${H}:8090/`;
+
+function setAetheriaTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  try{ localStorage.setItem('aetheria_theme', t); }catch(e){}
+  const sel = document.getElementById('themeSel');
+  if(sel && sel.value !== t) sel.value = t;
+}
+setAetheriaTheme(localStorage.getItem('aetheria_theme') || 'gradient-ui');
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+function copyUnc(txt){
+  navigator.clipboard?.writeText(txt).then(()=>toast('آدرس کپی شد: ' + txt)).catch(()=>toast(txt));
+}
+
+function openTab(id, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id === 'config'){ loadLogs(); loadIpxePreview(); }
+}
+
+function fmtSize(b){
+  if(!b) return 'پوشه';
+  return b > 1073741824 ? (b/1073741824).toFixed(2)+' GB' : (b/1048576).toFixed(0)+' MB';
+}
 
 async function loadStatus(qs=''){
   try{
@@ -119,48 +288,110 @@ async function loadStatus(qs=''){
     const d = await r.json();
     const ip = d.lan_ip || H;
 
-    const u = document.getElementById('pUsb');
-    u.textContent = d.usb_mounted ? '💾 SSD USB 3.0: متصل ✅' : '💾 SSD USB 3.0: متصل نیست ⚠️';
-    u.className = 'pill ' + (d.usb_mounted ? 'ok' : 'warn');
+    document.getElementById('stUsb').innerHTML = d.usb_mounted
+      ? `<i class="dot on"></i> ${d.usb_free_gb} GB آزاد از ${d.usb_total_gb} GB`
+      : `<i class="dot warn"></i> متصل نیست`;
+    document.getElementById('stTftp').innerHTML = (d.tftp_enabled && d.bootloaders_ready)
+      ? `<i class="dot on"></i> فعال (BIOS + UEFI)`
+      : `<i class="dot warn"></i> نیاز به بررسی`;
+    document.getElementById('stLoop').innerHTML = d.loop_iso_ready
+      ? `<i class="dot on"></i> فعال (بدون اکسترکت)`
+      : `<i class="dot warn"></i> فقط پوشه اکسترکت`;
+    document.getElementById('stSmb').innerHTML = d.smb_enabled
+      ? `<i class="dot on"></i> فعال (arsin / SMB3)`
+      : `<i class="dot warn"></i> خاموش`;
+    document.getElementById('stCli').textContent = (d.clients ? d.clients.length : 0) + ' دستگاه';
 
-    const t = document.getElementById('pTftp');
-    t.textContent = d.tftp_enabled ? '📡 سرویس PXE/DHCP/TFTP: فعال ✅' : '📡 سرویس PXE/TFTP: غیرفعال ⚠️';
-    t.className = 'pill ' + (d.tftp_enabled ? 'ok' : 'warn');
+    if(d.config){
+      document.getElementById('cfgTitle').value = d.config.title || '';
+      document.getElementById('cfgTimeout').value = d.config.timeout || 60;
+      document.getElementById('cfgDefault').value = d.config.default || 'local';
+    }
 
-    const b = document.getElementById('pBoot');
-    b.textContent = d.bootloaders_ready ? '⚡ بوت‌لودر BIOS + UEFI + wimboot: آماده ✅' : '⚡ بوت‌لودرها ناقص ⚠️';
-    b.className = 'pill ' + (d.bootloaders_ready ? 'ok' : 'warn');
+    document.getElementById('cntWin').textContent = d.windows.length + ' مورد';
+    document.getElementById('cntPe').textContent = d.winpe.length + ' مورد';
+    document.getElementById('cntIso').textContent = d.isos.length + ' مورد';
 
-    const lp = document.getElementById('pLoop');
-    lp.textContent = d.loop_iso_ready ? '💿 مانت مستقیم ISO (بدون اکسترکت): فعال ✅' : '💿 حالت پوشه اکسترکت‌شده (برای ISO مستقیم نسخه v4.1 را فلش کنید)';
-    lp.className = 'pill ' + (d.loop_iso_ready ? 'ok' : 'warn');
+    document.getElementById('winList').innerHTML = d.windows.length ? d.windows.map(x=>`
+      <div class="item">
+        <div class="meta"><div class="nm">🪟 ${x.name}</div><div class="sub">${x.kind==='iso'?'ISO مانت خودکار ('+fmtSize(x.size)+')':'پوشه اکسترکت‌شده'}</div></div>
+        <span class="pill ${x.ready?'ok':'warn'}">${x.ready?'آماده بوت ✅':'نیاز به بررسی ⚠️'}</span>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:.83rem">فایل ISO یا پوشه ویندوز را در <code>PXE/windows/</code> بریزید.</div>';
 
-    document.getElementById('sharesGrid').innerHTML = `
-      <div class="share-card"><b>📦 آرشیو نرم‌افزارها (${d.shop_counts.software} مورد)</b><small style="color:var(--muted)">آفیس، مرورگر، کدک، آنتی‌ویروس</small><code>\\\\${ip}\\Software</code></div>
-      <div class="share-card"><b>🧩 آرشیو درایورها (${d.shop_counts.drivers} مورد)</b><small style="color:var(--muted)">درایورپک، گرافیک، چیپست، شبکه</small><code>\\\\${ip}\\Drivers</code></div>
-      <div class="share-card"><b>🔧 ابزارهای تعمیرات (${d.shop_counts.tools} مورد)</b><small style="color:var(--muted)">اسکریپت Post-Install و تست سخت‌افزار</small><code>\\\\${ip}\\Tools</code></div>
-      <div class="share-card"><b>💿 پوشه ایمیج‌های PXE</b><small style="color:var(--muted)">windows / winpe / isos</small><code>\\\\${ip}\\PXE</code></div>
-    `;
+    document.getElementById('peList').innerHTML = d.winpe.length ? d.winpe.map(x=>`
+      <div class="item">
+        <div class="meta"><div class="nm">🛠️ ${x.name}</div><div class="sub">${fmtSize(x.size)} • بوت سریع در RAM</div></div>
+        <span class="pill pe">WinPE آماده ✅</span>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:.83rem">ابزار نجات (WinPE/Strelec/Password Changer) در <code>PXE/winpe/</code> یا <code>PXE/isos/</code> قرار دهید.</div>';
 
-    const wl = document.getElementById('winList');
-    wl.innerHTML = d.windows.length ? d.windows.map(x=>`<div class="item"><span>🪟 ${x.name}</span><span class="pill ${x.ready?'ok':'warn'}">${x.ready?'آماده بوت خودکار ✅':(x.kind==='iso'?'ISO (مانت نشده) ⚠️':'بدون boot.wim ⚠️')}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز ایمیج ویندوزی کپی نشده است.</div>';
+    document.getElementById('isoList').innerHTML = d.isos.length ? d.isos.map(x=>`
+      <div class="item">
+        <div class="meta"><div class="nm">🐧 ${x.name}</div><div class="sub">${fmtSize(x.size)} • ${x.kind==='folder'?'پوشه اکسترکت':'ISO'}</div></div>
+        <span class="pill ${x.mounted?'ok':''}">${x.mounted?'مانت‌شده ✅':'خام'}</span>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:.83rem">ایمیج‌های لینوکس را در <code>PXE/isos/</code> قرار دهید.</div>';
 
-    const pl = document.getElementById('peList');
-    pl.innerHTML = d.winpe.length ? d.winpe.map(x=>`<div class="item"><span>🛠️ ${x.name}</span><code>${x.size?(x.size/1048576).toFixed(1)+' MB':'Folder'}</code></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز ایمیج WinPE کپی نشده است.</div>';
+    document.getElementById('clientList').innerHTML = (d.clients && d.clients.length) ? d.clients.map(c=>`
+      <div class="item">
+        <div class="meta">
+          <div class="nm">${c.is_winpe?'🪟':'💻'} ${c.name} ${c.is_winpe?'<span class="pill pe">در حال نصب WinPE</span>':''}</div>
+          <div class="sub" dir="ltr" style="text-align:right">${c.ip} • MAC: ${c.mac}</div>
+        </div>
+        <button class="btn sm primary" onclick="sendWol('${c.mac}')">⚡ WoL</button>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">فعلاً سیستم مشتری روی شبکه ثبت نشده است.</div>';
 
-    const il = document.getElementById('isoList');
-    il.innerHTML = d.isos.length ? d.isos.map(x=>`<div class="item"><span>🐧 ${x.name}</span><span class="pill ${x.mounted?'ok':''}">${(x.size/1048576).toFixed(0)} MB ${x.mounted?'• مانت‌شده ✅':''}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز فایل ISO کپی نشده است.</div>';
+    const shares = [
+      {ico:'📦', title:`نرم‌افزارها (${d.shop_counts.software} مورد)`, sub:'آفیس، مرورگر، کدک، آنتی‌ویروس', unc:`\\\\${ip}\\Software`},
+      {ico:'🧩', title:`درایورها (${d.shop_counts.drivers} مورد)`, sub:'درایورپک، گرافیک، NVMe/VMD، شبکه (درایو D: در نصب ویندوز)', unc:`\\\\${ip}\\Drivers`},
+      {ico:'🔧', title:`ابزارهای تعمیرات (${d.shop_counts.tools} مورد)`, sub:'تست هارد، باتری، اسکریپت Post-Install', unc:`\\\\${ip}\\Tools`},
+      {ico:'💿', title:'ایمیج‌های PXE', sub:'windows / winpe / isos', unc:`\\\\${ip}\\PXE`},
+      {ico:'📀', title:'ISOهای مانت‌شده (فقط‌خواندنی)', sub:'دسترسی مستقیم به فایل‌های داخل ISOها', unc:`\\\\${ip}\\PXE-ISO`}
+    ];
+    document.getElementById('sharesGrid').innerHTML = shares.map(s=>`
+      <div class="share-card">
+        <b>${s.ico} ${s.title}</b>
+        <small style="color:var(--muted);font-size:.78rem">${s.sub}</small>
+        <code>${s.unc}</code>
+        <button class="btn sm" onclick="copyUnc('${s.unc.replace(/\\/g,'\\\\')}')">📋 کپی آدرس شبکه</button>
+      </div>`).join('');
   }catch(e){}
 }
 
 async function rescanPxe(){
+  toast('در حال اسکن و مانت خودکار ISOها...');
   await loadStatus('?action=rescan');
+  toast('اسکن و مانت ISOها کامل شد ✅');
+}
+
+async function sendWol(mac){
+  const m = mac || document.getElementById('wolMac').value.trim();
+  if(!m) return toast('لطفاً مک‌آدرس را وارد کنید');
+  const r = await fetch('cgi-bin/status.sh?action=wol&mac=' + encodeURIComponent(m));
+  const j = await r.json();
+  toast(j.message || 'ارسال شد');
+}
+
+async function savePxeConfig(){
+  const t = document.getElementById('cfgTitle').value.trim();
+  const to = document.getElementById('cfgTimeout').value.trim();
+  const def = document.getElementById('cfgDefault').value;
+  const r = await fetch(`cgi-bin/status.sh?action=save_cfg&title=${encodeURIComponent(t)}&timeout=${encodeURIComponent(to)}&default=${encodeURIComponent(def)}`);
+  const j = await r.json();
+  toast(j.message || 'ذخیره شد');
   loadIpxePreview();
+}
+
+async function loadLogs(){
+  const pre = document.getElementById('liveLogs');
+  try{
+    const r = await fetch('cgi-bin/status.sh?action=logs', {cache:'no-store'});
+    const j = await r.json();
+    pre.textContent = (j.logs || 'لاگی ثبت نشده است.').trim();
+    pre.scrollTop = pre.scrollHeight;
+  }catch(e){ pre.textContent = 'خطا در دریافت لاگ.'; }
 }
 
 async function loadIpxePreview(){
   const pre = document.getElementById('ipxePre');
-  pre.textContent = 'در حال دریافت...';
   try{
     const r = await fetch('cgi-bin/boot.ipxe', {cache:'no-store'});
     pre.textContent = await r.text();
@@ -168,6 +399,7 @@ async function loadIpxePreview(){
 }
 
 loadStatus();
+setInterval(()=>loadStatus(), 10000);
 </script>
 </body>
 </html>
