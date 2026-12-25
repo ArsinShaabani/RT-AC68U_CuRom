@@ -61,8 +61,8 @@ printf 'if not exist "Z:\\" net use Z: \\\\%s\\%s >nul 2>&1\r\n' "$LAN_IP" "$SHA
 printf 'if exist "Z:\\%s\\setup.exe" goto map_shop\r\n' "$SUB"
 printf 'if exist "Z:\\%s\\sources\\setup.exe" goto map_shop\r\n' "$SUB"
 printf 'set /a RETRY+=1\r\n'
-printf 'if %%RETRY%% GEQ 8 goto mount_fail\r\n'
-printf 'echo   Waiting for Gigabit LAN / Samba4 (attempt %%RETRY%%/8)...\r\n'
+printf 'if %%RETRY%% GEQ 12 goto mount_fail\r\n'
+printf 'echo   Waiting for Gigabit LAN / Samba4 (attempt %%RETRY%%/12)...\r\n'
 printf 'ping -n 3 127.0.0.1 >nul\r\n'
 printf 'goto mount_loop\r\n'
 printf ':map_shop\r\n'

@@ -1,0 +1,34 @@
+[global]
+	netbios name = |NAME| 
+	interfaces = |INTERFACES|
+	server string = |DESCRIPTION|
+	unix charset = |CHARSET|
+	workgroup = |WORKGROUP|
+
+	client ipc min protocol = SMB2
+	bind interfaces only = yes
+	deadtime = 5
+	keepalive = 15
+	reset on zero vc = yes
+	enable core files = no
+	security = user
+
+	smb encrypt = default
+	server signing = default
+	client smb encrypt = default
+	server smb encrypt = default
+
+	invalid users = root
+	map to guest = Bad User
+	passdb backend = smbpasswd
+
+	socket options = IPTOS_LOWDELAY TCP_NODELAY
+
+	load printers = No
+	printcap name = /dev/null
+	disable spoolss = yes
+	printing = bsd
+	mdns name = mdns
+
+	veto files = /Thumbs.db/.DS_Store/._.DS_Store/.apdisk/
+	delete veto files = yes

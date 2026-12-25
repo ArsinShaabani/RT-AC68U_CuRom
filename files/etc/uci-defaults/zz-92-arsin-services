@@ -1,51 +1,42 @@
 #!/bin/sh
 # RT-AC68U_CuRom v2.0 — LAN File Sharing (ArsinLocalShare, Samba4, FTP, MiniDLNA) & 256MB-Tuned Services
 
-# 1. Samba4 (SMB2/SMB3 for Windows, macOS, Android, Smart TV)
+# 1. Samba4 (Primary SMB2/SMB3 Server — 100% compatible with Windows 10/11 PXE Setup!)
 if [ -f /etc/config/samba4 ]; then
 	uci set samba4.@samba[0].name='RT-AC68U-Arsin'
 	uci set samba4.@samba[0].workgroup='WORKGROUP'
-	uci set samba4.@samba[0].description='ASUS RT-AC68U CuRom v2 NAS'
+	uci set samba4.@samba[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'
 	uci set samba4.@samba[0].charset='UTF-8'
 	uci set samba4.@samba[0].enable_extra_tuning='1'
 	uci set samba4.@samba[0].allow_legacy_protocols='0'
+	uci set samba4.@samba[0].interface='lan'
 
-	uci -q delete samba4.usb_share
-	uci set samba4.usb_share=sambashare
-	uci set samba4.usb_share.name='USB'
-	uci set samba4.usb_share.path='/mnt/usb'
-	uci set samba4.usb_share.read_only='no'
-	uci set samba4.usb_share.guest_ok='yes'
-	uci set samba4.usb_share.create_mask='0666'
-	uci set samba4.usb_share.dir_mask='0777'
-
-	uci -q delete samba4.router_share
-	uci set samba4.router_share=sambashare
-	uci set samba4.router_share.name='RouterShare'
-	uci set samba4.router_share.path='/srv/share'
-	uci set samba4.router_share.read_only='no'
-	uci set samba4.router_share.guest_ok='yes'
-	uci set samba4.router_share.create_mask='0666'
-	uci set samba4.router_share.dir_mask='0777'
-
-	for PAIR in "pxe_share:PXE:/var/run/arsin_pxe" "pxe_iso:PXE-ISO:/tmp/pxe-mounts" "sw_share:Software:/var/run/arsin_software" "drv_share:Drivers:/var/run/arsin_drivers" "tools_share:Tools:/var/run/arsin_tools"; do
-		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
+	for PAIR in "usb_share:USB:/mnt/usb:no" "router_share:RouterShare:/srv/share:no" "pxe_share:PXE:/mnt/usb/PXE:no" "pxe_iso:PXE-ISO:/tmp/pxe-mounts:yes" "sw_share:Software:/mnt/usb/Software:no" "drv_share:Drivers:/mnt/usb/Drivers:no" "tools_share:Tools:/mnt/usb/Tools:no"; do
+		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; REST2="${REST#*:}"; SPATH="${REST2%:*}"; SRO="${REST2##*:}"
 		uci -q delete "samba4.$SID"
 		uci set "samba4.$SID=sambashare"
 		uci set "samba4.$SID.name=$SNAME"
 		uci set "samba4.$SID.path=$SPATH"
-		uci set "samba4.$SID.read_only=no"
+		uci set "samba4.$SID.read_only=$SRO"
 		uci set "samba4.$SID.guest_ok=yes"
+		uci set "samba4.$SID.force_root=1"
 		uci set "samba4.$SID.create_mask=0666"
 		uci set "samba4.$SID.dir_mask=0777"
 	done
 
+	grep -q '^arsin:' /etc/passwd 2>/dev/null || echo 'arsin:x:1000:1000:ArsinPXE:/tmp:/bin/false' >> /etc/passwd
+	grep -q '^arsin:' /etc/group 2>/dev/null || echo 'arsin:x:1000:' >> /etc/group
+	if command -v smbpasswd >/dev/null 2>&1; then
+		(echo arsin123; echo arsin123) | smbpasswd -s -a arsin >/dev/null 2>&1 || true
+	fi
+
 	uci commit samba4
 	/etc/init.d/samba4 enable 2>/dev/null || true
+	[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd disable 2>/dev/null || true
 fi
 
-# 1b. ksmbd (Ultra-fast Linux 6.18 Kernel SMB3 Server — low RAM, native Windows 10/11/macOS)
-if [ -f /etc/config/ksmbd ]; then
+# 1b. ksmbd (fallback only if samba4 is not installed)
+if [ -f /etc/config/ksmbd ] && [ ! -f /etc/config/samba4 ]; then
 	uci set ksmbd.@globals[0].name='RT-AC68U-Arsin'
 	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
 	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'

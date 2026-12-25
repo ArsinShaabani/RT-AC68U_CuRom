@@ -106,7 +106,14 @@ if [ "$ACTION" = "add" ]; then
 		ln -sfn "$DRV_DIR" /var/run/arsin_drivers
 		ln -sfn "$TLS_DIR" /var/run/arsin_tools
 
-		# CRITICAL FOR KSMBD (Linux kernel SMB3): share root paths MUST be real directories, NEVER symlinks!
+		# Update share root paths to real directories (never symlinks)
+		if [ -f /etc/config/samba4 ]; then
+			uci set samba4.pxe_share.path="$PXE_DIR"
+			uci set samba4.sw_share.path="$SW_DIR"
+			uci set samba4.drv_share.path="$DRV_DIR"
+			uci set samba4.tools_share.path="$TLS_DIR"
+			uci commit samba4
+		fi
 		if [ -f /etc/config/ksmbd ]; then
 			uci set ksmbd.pxe_share.path="$PXE_DIR"
 			uci set ksmbd.sw_share.path="$SW_DIR"
@@ -122,8 +129,11 @@ if [ "$ACTION" = "add" ]; then
 		[ -f /mnt/usb/swapfile ] && swapon /mnt/usb/swapfile 2>/dev/null || true
 
 		logger -t arsin-usb "Mounted $DEV on /mnt/usb (PXE=$PXE_DIR, Roms=$ROMS_DIR)"
-		[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd restart 2>/dev/null || true
-		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
+		if [ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 enabled 2>/dev/null; then
+			/etc/init.d/samba4 restart 2>/dev/null || true
+		elif [ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd enabled 2>/dev/null; then
+			/etc/init.d/ksmbd restart 2>/dev/null || true
+		fi
 		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
 	fi
 elif [ "$ACTION" = "remove" ]; then

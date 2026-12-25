@@ -24,6 +24,14 @@ TIMEOUT_MS=$(( ${PXE_TIMEOUT:-60} * 1000 ))
 # Auto-mount any newly dropped .ISO files before rendering menu!
 [ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount >/dev/null 2>&1 || true
 
+# Reap any stale smbd child socket left over from a hard-rebooted WinPE client on this IP
+# (WinPE always starts fresh from ephemeral TCP port 49669 — reaping stale PIDs prevents Error 53!)
+if [ -n "${REMOTE_ADDR:-}" ]; then
+	for PID in $(netstat -tnp 2>/dev/null | awk -v ip="${REMOTE_ADDR}:" '$4 ~ /:445$/ && index($5, ip) == 1 && $7 ~ /\/smbd$/ {sub(/\/.*/, "", $7); print $7}'); do
+		[ -n "$PID" ] && [ "$PID" -gt 1 ] 2>/dev/null && kill -TERM "$PID" 2>/dev/null || true
+	done
+fi
+
 url_encode() {
 	printf '%s' "$1" | sed \
 		-e 's/%/%25/g' \
