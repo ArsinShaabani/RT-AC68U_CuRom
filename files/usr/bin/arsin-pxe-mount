@@ -1,0 +1,59 @@
+#!/bin/sh
+# RT-AC68U_CuRom v4.1 — Zero-Extract .ISO Auto-Mounter for ArsinPXE
+# Automatically loop-mounts Windows / WinPE / Linux ISOs from SSD to /tmp/pxe-mounts/<id>
+
+. /usr/lib/arsin-common.sh
+
+MOUNT_BASE="/tmp/pxe-mounts"
+PXE_ROOT="$(get_pxe_root)"
+
+mkdir -p "$MOUNT_BASE"
+ln -sfn "$MOUNT_BASE" /www/pxe/iso-mounts
+
+# Unmount stale ISO mounts first if requested
+if [ "${1:-}" = "unmount" ]; then
+	for d in "$MOUNT_BASE"/*; do
+		[ -d "$d" ] || continue
+		is_mounted "$d" && umount -l "$d" 2>/dev/null || true
+		rmdir "$d" 2>/dev/null || true
+	done
+	exit 0
+fi
+
+is_mounted "/mnt/usb" || exit 0
+[ -d "$PXE_ROOT" ] || exit 0
+
+# Load loop / isofs / udf modules if present
+modprobe loop 2>/dev/null || true
+modprobe isofs 2>/dev/null || true
+modprobe udf 2>/dev/null || true
+
+# Check whether loop devices are available in kernel
+if ! grep -q "loop" /proc/devices 2>/dev/null && [ ! -e /dev/loop0 ] && [ ! -e /dev/loop-control ]; then
+	logger -t arsin-pxe "Kernel loop device not present; skipping .iso loop mount"
+	exit 0
+fi
+
+sanitize_id() {
+	printf '%s' "$1" | sed 's/\.iso$//I; s/[^A-Za-z0-9._-]/_/g'
+}
+
+for SUB in windows Windows winpe WinPE isos ISOs; do
+	DIR="$PXE_ROOT/$SUB"
+	[ -d "$DIR" ] || continue
+	for ISO in "$DIR"/*.iso "$DIR"/*.ISO; do
+		[ -f "$ISO" ] || continue
+		BN="$(basename "$ISO")"
+		ID="$(sanitize_id "$BN")"
+		MNT="$MOUNT_BASE/$ID"
+		mkdir -p "$MNT"
+		if ! is_mounted "$MNT"; then
+			mount -o loop,ro "$ISO" "$MNT" 2>/dev/null || \
+			mount -t udf -o loop,ro "$ISO" "$MNT" 2>/dev/null || \
+			mount -t iso9660 -o loop,ro "$ISO" "$MNT" 2>/dev/null || true
+			if is_mounted "$MNT"; then
+				logger -t arsin-pxe "Loop-mounted ISO: $BN -> $MNT"
+			fi
+		fi
+	done
+done

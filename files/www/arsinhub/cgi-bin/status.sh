@@ -1,9 +1,11 @@
 #!/bin/sh
-# ArsinHub v2.0 Live Telemetry JSON API (JSON-escaped + NAND overlay space + safe fallbacks)
+# ArsinHub v4.1 Live Telemetry JSON API (Fixed /proc/mounts USB check, CIDR-stripped IP, Live LAN + Wi-Fi Devices!)
 
 echo "Content-Type: application/json; charset=utf-8"
 echo "Cache-Control: no-store"
 echo ""
+
+. /usr/lib/arsin-common.sh
 
 json_escape() {
 	printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\r\n'
@@ -12,7 +14,8 @@ json_escape() {
 HOST=$(json_escape "$(uci -q get system.@system[0].hostname || hostname)")
 MODEL=$(json_escape "$(cat /tmp/sysinfo/model 2>/dev/null || echo 'ASUS RT-AC68U')")
 VER=$(json_escape "$(grep '^DISTRIB_RELEASE=' /etc/openwrt_release 2>/dev/null | cut -d"'" -f2)")
-[ -z "$VER" ] && VER="24.10.8"
+[ -z "$VER" ] && VER="6.18"
+LAN_IP=$(json_escape "$(get_lan_ip)")
 
 UPTIME_SEC=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
 LOAD=$(json_escape "$(awk '{print $1" "$2" "$3}' /proc/loadavg 2>/dev/null || echo '0.00 0.00 0.00')")
@@ -27,9 +30,7 @@ SWAP_FREE=$(awk '/^SwapFree:/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
 SWAP_USED=$((SWAP_TOTAL - SWAP_FREE))
 [ "$SWAP_USED" -lt 0 ] && SWAP_USED=0
 
-OV_TOTAL=0
-OV_USED=0
-OV_AVAIL=0
+OV_TOTAL=0; OV_USED=0; OV_AVAIL=0
 if df -k /overlay >/dev/null 2>&1; then
 	OV_LINE=$(df -k /overlay | tail -n 1)
 	OV_TOTAL=$(echo "$OV_LINE" | awk '{print $2}')
@@ -37,20 +38,81 @@ if df -k /overlay >/dev/null 2>&1; then
 	OV_AVAIL=$(echo "$OV_LINE" | awk '{print $4}')
 fi
 
-CLIENTS=0
-[ -f /tmp/dhcp.leases ] && CLIENTS=$(wc -l < /tmp/dhcp.leases | tr -d ' ')
-
 USB_MOUNTED="false"
-USB_TOTAL=0
-USB_USED=0
-USB_AVAIL=0
-if mountpoint -q /mnt/usb 2>/dev/null; then
+USB_TOTAL=0; USB_USED=0; USB_AVAIL=0; USB_DEV=""
+if is_mounted "/mnt/usb"; then
 	USB_MOUNTED="true"
 	DF_LINE=$(df -k /mnt/usb | tail -n 1)
+	USB_DEV=$(json_escape "$(echo "$DF_LINE" | awk '{print $1}')")
 	USB_TOTAL=$(echo "$DF_LINE" | awk '{print $2}')
 	USB_USED=$(echo "$DF_LINE" | awk '{print $3}')
 	USB_AVAIL=$(echo "$DF_LINE" | awk '{print $4}')
 fi
+
+# Collect ALL connected LAN + Wi-Fi devices (DHCP leases + active IPv4 br-lan ARP + iw station dump)
+TMP_MACS="/tmp/arsin_clients_$$.tmp"
+: > "$TMP_MACS"
+
+# Wi-Fi stations (2.4G / 5G)
+WIFI_2G_MACS=""
+WIFI_5G_MACS=""
+for IFACE in $(iw dev 2>/dev/null | awk '/Interface/{print $2}'); do
+	FREQ=$(iw dev "$IFACE" info 2>/dev/null | awk '/channel/{print $3}' | tr -d '(')
+	BAND="Wi-Fi"
+	[ -n "$FREQ" ] && [ "$FREQ" -ge 5000 ] 2>/dev/null && BAND="Wi-Fi 5G" || BAND="Wi-Fi 2.4G"
+	for MAC in $(iw dev "$IFACE" station dump 2>/dev/null | awk '/^Station/{print tolower($2)}'); do
+		echo "$MAC|$BAND" >> "$TMP_MACS.wifi"
+	done
+done
+
+# DHCP leases
+if [ -f /tmp/dhcp.leases ]; then
+	while read -r _ MAC IP NAME _; do
+		[ -n "$MAC" ] || continue
+		LMAC=$(echo "$MAC" | tr 'A-Z' 'a-z')
+		echo "$LMAC|$IP|$NAME|DHCP" >> "$TMP_MACS"
+	done < /tmp/dhcp.leases
+fi
+
+# Active IPv4 neighbors on br-lan (catches static-IP PCs like 192.168.1.10 too!)
+ip -4 neigh show dev br-lan 2>/dev/null | while read -r IP _ MAC STATE _; do
+	case "$STATE" in
+		FAILED|INCOMPLETE) continue ;;
+	esac
+	[ -n "$MAC" ] || continue
+	LMAC=$(echo "$MAC" | tr 'A-Z' 'a-z')
+	if ! grep -qi "^${LMAC}|" "$TMP_MACS" 2>/dev/null; then
+		echo "$LMAC|$IP|LAN Device|Static/ARP" >> "$TMP_MACS"
+	fi
+done
+
+# Include Wi-Fi stations that haven't sent IPv4 yet
+if [ -f "$TMP_MACS.wifi" ]; then
+	while IFS='|' read -r LMAC BAND; do
+		if ! grep -qi "^${LMAC}|" "$TMP_MACS" 2>/dev/null; then
+			echo "$LMAC|-|Wi-Fi Client|$BAND" >> "$TMP_MACS"
+		fi
+	done < "$TMP_MACS.wifi"
+fi
+
+CLIENTS=0
+CLIENT_JSON=""
+if [ -s "$TMP_MACS" ]; then
+	FIRST_C=1
+	while IFS='|' read -r LMAC IP NAME SRC; do
+		CLIENTS=$((CLIENTS + 1))
+		CONN="LAN"
+		if [ -f "$TMP_MACS.wifi" ]; then
+			WB=$(awk -F'|' -v m="$LMAC" '$1==m {print $2; exit}' "$TMP_MACS.wifi")
+			[ -n "$WB" ] && CONN="$WB"
+		fi
+		[ "$NAME" = "*" ] && NAME="Device"
+		[ "$FIRST_C" -eq 0 ] && CLIENT_JSON="${CLIENT_JSON},"
+		FIRST_C=0
+		CLIENT_JSON="${CLIENT_JSON}{\"mac\":\"$(json_escape "$LMAC")\",\"ip\":\"$(json_escape "$IP")\",\"name\":\"$(json_escape "$NAME")\",\"conn\":\"$(json_escape "$CONN")\"}"
+	done < "$TMP_MACS"
+fi
+rm -f "$TMP_MACS" "$TMP_MACS.wifi"
 
 is_running() {
 	if command -v pgrep >/dev/null 2>&1; then
@@ -74,8 +136,9 @@ if [ "$(is_running "smbd")" = "true" ] || [ "$(is_running "ksmbd.mountd")" = "tr
 fi
 SVC_WIFI="false"
 ls /sys/class/ieee80211/phy* >/dev/null 2>&1 && SVC_WIFI="true"
+SVC_DNSMASQ=$(is_running "dnsmasq")
 SVC_PXE="false"
-[ "$(uci -q get dhcp.@dnsmasq[0].enable_tftp 2>/dev/null)" = "1" ] && [ -f /srv/tftp/wimboot ] && SVC_PXE="true"
+[ "$SVC_DNSMASQ" = "true" ] && [ "$(uci -q get dhcp.@dnsmasq[0].enable_tftp 2>/dev/null)" = "1" ] && [ -f /srv/tftp/wimboot ] && SVC_PXE="true"
 SVC_FTP=$(is_running "vsftpd")
 SVC_DLNA=$(is_running "minidlnad")
 SVC_ARIA2=$(is_running "aria2c")
@@ -84,9 +147,7 @@ SVC_ADBLOCK="false"
 [ "$(uci -q get adblock.global.adb_enabled 2>/dev/null)" = "1" ] && SVC_ADBLOCK="true"
 
 CUROM_VER="2.0.0"
-[ "$SVC_WIFI" = "true" ] && CUROM_VER="4.0.0-WiFi-PXE"
-
-LAN_IP=$(json_escape "$(uci -q get network.lan.ipaddr || echo '192.168.1.1')")
+[ "$SVC_WIFI" = "true" ] && CUROM_VER="4.1.0-WiFi-PXE"
 
 cat <<EOF
 {
@@ -107,8 +168,10 @@ cat <<EOF
     "avail_kb": $OV_AVAIL
   },
   "clients": $CLIENTS,
+  "client_list": [$CLIENT_JSON],
   "usb": {
     "mounted": $USB_MOUNTED,
+    "device": "$USB_DEV",
     "total_kb": $USB_TOTAL,
     "used_kb": $USB_USED,
     "avail_kb": $USB_AVAIL
@@ -122,6 +185,7 @@ cat <<EOF
   },
   "services": {
     "wifi_b43next": $SVC_WIFI,
+    "dnsmasq": $SVC_DNSMASQ,
     "pxe_netboot": $SVC_PXE,
     "arsinlocalshare": $SVC_SHARE,
     "samba4": $SVC_SMB,

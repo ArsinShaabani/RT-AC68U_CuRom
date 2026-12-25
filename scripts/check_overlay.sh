@@ -18,6 +18,8 @@ for f in \
   "${ROOT_DIR}/files/etc/uci-defaults/zz-93-arsin-wifi" \
   "${ROOT_DIR}/files/etc/hotplug.d/block/90-arsin-usb" \
   "${ROOT_DIR}/files/usr/bin/arsin-ctl" \
+  "${ROOT_DIR}/files/usr/bin/arsin-pxe-mount" \
+  "${ROOT_DIR}/files/usr/lib/arsin-common.sh" \
   "${ROOT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \
   "${ROOT_DIR}/files/www/arcade/cgi-bin/roms.sh" \
   "${ROOT_DIR}/files/www/pxe/cgi-bin/boot.ipxe" \

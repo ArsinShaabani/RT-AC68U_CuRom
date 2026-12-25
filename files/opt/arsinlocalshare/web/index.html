@@ -378,7 +378,7 @@
     /* Grid View */
     .file-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
       gap: 12px;
     }
     .file-card {
@@ -443,10 +443,28 @@
     }
     .card-actions {
       display: flex;
-      gap: 4px;
-      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+      align-items: center;
       border-top: 1px solid var(--border);
-      padding-top: 6px;
+      padding-top: 8px;
+    }
+    .card-actions .btn-sm, .row-actions .btn-sm {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      font-size: 0.85rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .row-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: nowrap;
     }
 
     /* List View */
@@ -1534,7 +1552,7 @@
                 <th>نام</th>
                 <th>حجم</th>
                 <th>تاریخ</th>
-                <th style="width:150px;">عملیات</th>
+                <th style="width:225px;">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -1548,13 +1566,18 @@
                     <td>${it.is_dir ? "—" : fmtSize(it.size)}</td>
                     <td style="color:var(--text-muted);font-size:0.8rem;">${fmtDate(it.mtime)}</td>
                     <td>
-                      <div style="display:flex;gap:4px;">
+                      <div class="row-actions" onclick="event.stopPropagation()">
                         ${it.is_dir
-                          ? `<a class="btn btn-sm" href="/api/zip?share=${encodeURIComponent(shareId)}&path=${encodeURIComponent(it.path)}">📦</a>`
-                          : `<a class="btn btn-sm" href="/api/download?share=${encodeURIComponent(shareId)}&path=${encodeURIComponent(it.path)}">⬇️</a>`}
+                          ? `<a class="btn btn-sm" title="دانلود ZIP" href="/api/zip?share=${encodeURIComponent(shareId)}&path=${encodeURIComponent(it.path)}">📦</a>`
+                          : `<a class="btn btn-sm" title="دانلود" href="/api/download?share=${encodeURIComponent(shareId)}&path=${encodeURIComponent(it.path)}">⬇️</a>`}
+                        <button class="btn btn-sm" title="علاقه‌مندی" onclick="toggleFavorite('${esc(shareId)}', '${esc(it.path)}', '${esc(it.name)}', ${!!it.is_dir}, '${esc(it.kind)}')">${isFavorite(shareId, it.path) ? "⭐" : "☆"}</button>
+                        <button class="btn btn-sm" title="لینک اشتراک موقت" onclick="createShareLinkPrompt('${esc(shareId)}', '${esc(it.path)}', '${esc(it.name)}')">🔗</button>
+                        <button class="btn btn-sm" title="مشخصات و هش فایل" onclick="showFileInfo('${esc(shareId)}', '${esc(it.path)}')">ℹ️</button>
+                        ${!it.is_dir && it.ext === ".zip" && state.currentShare && state.currentShare.writable
+                          ? `<button class="btn btn-sm" title="استخراج ZIP" onclick="unzipFile('${esc(shareId)}', '${esc(it.path)}')">📂</button>` : ""}
                         ${state.currentShare && state.currentShare.writable && !state.inSearch ? `
-                          <button class="btn btn-sm" onclick="renamePrompt('${esc(it.path)}', '${esc(it.name)}')">✏️</button>
-                          <button class="btn btn-sm btn-danger" onclick="deleteOne('${esc(it.path)}', '${esc(it.name)}')">🗑️</button>
+                          <button class="btn btn-sm" title="تغییر نام" onclick="renamePrompt('${esc(it.path)}', '${esc(it.name)}')">✏️</button>
+                          <button class="btn btn-sm btn-danger" title="حذف" onclick="deleteOne('${esc(it.path)}', '${esc(it.name)}')">🗑️</button>
                         ` : ""}
                       </div>
                     </td>

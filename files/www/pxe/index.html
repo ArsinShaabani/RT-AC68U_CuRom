@@ -64,7 +64,8 @@ pre{background:#020617;border:1px solid var(--border);border-radius:12px;padding
     <span class="pill" id="pUsb">💾 SSD USB 3.0: بررسی...</span>
     <span class="pill" id="pTftp">📡 سرویس DHCP/TFTP PXE: بررسی...</span>
     <span class="pill" id="pBoot">⚡ بوت‌لودر BIOS + UEFI + wimboot: بررسی...</span>
-    <button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="loadStatus()">🔄 بروزرسانی</button>
+    <span class="pill" id="pLoop">💿 موتور مانت خودکار ISO: بررسی...</span>
+    <button class="btn primary" style="padding:5px 12px;font-size:.8rem" onclick="rescanPxe()">🔄 اسکن و مانت خودکار ISOها</button>
   </div>
 
   <div class="panel" style="margin-bottom:18px">
@@ -112,9 +113,9 @@ const H = location.hostname || '192.168.1.1';
 document.getElementById('hubBtn').href = `http://${H}:8888/`;
 document.getElementById('shareBtn').href = `http://${H}:8080/`;
 
-async function loadStatus(){
+async function loadStatus(qs=''){
   try{
-    const r = await fetch('cgi-bin/status.sh', {cache:'no-store'});
+    const r = await fetch('cgi-bin/status.sh' + qs, {cache:'no-store'});
     const d = await r.json();
     const ip = d.lan_ip || H;
 
@@ -123,12 +124,16 @@ async function loadStatus(){
     u.className = 'pill ' + (d.usb_mounted ? 'ok' : 'warn');
 
     const t = document.getElementById('pTftp');
-    t.textContent = d.tftp_enabled ? '📡 سرویس PXE/TFTP: فعال ✅' : '📡 سرویس PXE/TFTP: غیرفعال';
+    t.textContent = d.tftp_enabled ? '📡 سرویس PXE/DHCP/TFTP: فعال ✅' : '📡 سرویس PXE/TFTP: غیرفعال ⚠️';
     t.className = 'pill ' + (d.tftp_enabled ? 'ok' : 'warn');
 
     const b = document.getElementById('pBoot');
     b.textContent = d.bootloaders_ready ? '⚡ بوت‌لودر BIOS + UEFI + wimboot: آماده ✅' : '⚡ بوت‌لودرها ناقص ⚠️';
     b.className = 'pill ' + (d.bootloaders_ready ? 'ok' : 'warn');
+
+    const lp = document.getElementById('pLoop');
+    lp.textContent = d.loop_iso_ready ? '💿 مانت مستقیم ISO (بدون اکسترکت): فعال ✅' : '💿 حالت پوشه اکسترکت‌شده (برای ISO مستقیم نسخه v4.1 را فلش کنید)';
+    lp.className = 'pill ' + (d.loop_iso_ready ? 'ok' : 'warn');
 
     document.getElementById('sharesGrid').innerHTML = `
       <div class="share-card"><b>📦 آرشیو نرم‌افزارها (${d.shop_counts.software} مورد)</b><small style="color:var(--muted)">آفیس، مرورگر، کدک، آنتی‌ویروس</small><code>\\\\${ip}\\Software</code></div>
@@ -138,14 +143,19 @@ async function loadStatus(){
     `;
 
     const wl = document.getElementById('winList');
-    wl.innerHTML = d.windows.length ? d.windows.map(x=>`<div class="item"><span>🪟 ${x.name}</span><span class="pill ${x.ready?'ok':'warn'}">${x.ready?'آماده بوت ✅':'بدون boot.wim ⚠️'}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز پوشه ویندوزی کپی نشده است.</div>';
+    wl.innerHTML = d.windows.length ? d.windows.map(x=>`<div class="item"><span>🪟 ${x.name}</span><span class="pill ${x.ready?'ok':'warn'}">${x.ready?'آماده بوت خودکار ✅':(x.kind==='iso'?'ISO (مانت نشده) ⚠️':'بدون boot.wim ⚠️')}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز ایمیج ویندوزی کپی نشده است.</div>';
 
     const pl = document.getElementById('peList');
     pl.innerHTML = d.winpe.length ? d.winpe.map(x=>`<div class="item"><span>🛠️ ${x.name}</span><code>${x.size?(x.size/1048576).toFixed(1)+' MB':'Folder'}</code></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز ایمیج WinPE کپی نشده است.</div>';
 
     const il = document.getElementById('isoList');
-    il.innerHTML = d.isos.length ? d.isos.map(x=>`<div class="item"><span>🐧 ${x.name}</span><code>${(x.size/1048576).toFixed(1)} MB</code></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز فایل ISO کپی نشده است.</div>';
+    il.innerHTML = d.isos.length ? d.isos.map(x=>`<div class="item"><span>🐧 ${x.name}</span><span class="pill ${x.mounted?'ok':''}">${(x.size/1048576).toFixed(0)} MB ${x.mounted?'• مانت‌شده ✅':''}</span></div>`).join('') : '<div style="color:var(--muted);font-size:.84rem">هنوز فایل ISO کپی نشده است.</div>';
   }catch(e){}
+}
+
+async function rescanPxe(){
+  await loadStatus('?action=rescan');
+  loadIpxePreview();
 }
 
 async function loadIpxePreview(){

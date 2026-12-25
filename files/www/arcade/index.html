@@ -119,6 +119,8 @@ main{max-width:1220px;margin:0 auto;padding:22px 18px 60px}
           <option value="auto">تشخیص خودکار از پسوند</option>
           <option value="nes">NES (میکرو)</option>
           <option value="segaMD">Sega Genesis / Mega Drive (سگا)</option>
+          <option value="segaGG">Sega Game Gear (.gg)</option>
+          <option value="segaMS">Sega Master System (.sms)</option>
           <option value="snes">Super Nintendo (SNES)</option>
           <option value="gba">Game Boy Advance (GBA)</option>
           <option value="gb">Game Boy / Color (GB/GBC)</option>
@@ -174,8 +176,9 @@ const HTML5_GAMES = [
 ];
 
 const SYSTEMS = [
-  {key:'nes', ejs:'nes', label:'NES (میکرو)'},
   {key:'sega', ejs:'segaMD', label:'Sega (سگا)'},
+  {key:'segagg', ejs:'segaGG', label:'Game Gear'},
+  {key:'nes', ejs:'nes', label:'NES (میکرو)'},
   {key:'snes', ejs:'snes', label:'SNES'},
   {key:'gba', ejs:'gba', label:'GBA'},
   {key:'gb', ejs:'gb', label:'GB / GBC'},
@@ -185,7 +188,7 @@ const SYSTEMS = [
 ];
 
 let romData = null;
-let activeSys = 'nes';
+let activeSys = 'sega';
 let offlineCoresReady = false;
 
 function renderHtml5(){
@@ -221,16 +224,20 @@ function playHtml5(id, title){
   modal.classList.add('open');
 }
 
-function detectCoreFromExt(name){
+function detectCoreFromExt(name, fallbackCore){
   const manual = document.getElementById('manualCore').value;
-  if(manual !== 'auto') return manual;
+  if(!fallbackCore && manual !== 'auto') return manual;
   const ext = (name.split('.').pop() || '').toLowerCase();
   const map = {
     nes:'nes', sfc:'snes', smc:'snes', md:'segaMD', gen:'segaMD', smd:'segaMD',
-    gba:'gba', gb:'gb', gbc:'gb', z64:'n64', n64:'n64', v64:'n64',
-    a26:'atari2600', iso:'psx', chd:'psx', pbp:'psx', bin:'psx', cue:'psx'
+    gg:'segaGG', sms:'segaMS', '32x':'sega32x',
+    gba:'gba', gb:'gb', gbc:'gb', nds:'nds',
+    z64:'n64', n64:'n64', v64:'n64',
+    a26:'atari2600', iso:'psx', chd:'psx', pbp:'psx', cue:'psx'
   };
-  return map[ext] || 'nes';
+  if(map[ext]) return map[ext];
+  // For .bin files: check if > 64KB in atari2600 folder (many Sega MD ROMs have .bin extension!)
+  return fallbackCore || 'segaMD';
 }
 
 function launchEmulator(core, romUrl, title, biosUrl){
@@ -241,25 +248,19 @@ function launchEmulator(core, romUrl, title, biosUrl){
   frame.src = 'about:blank';
   emu.style.display = 'block';
 
-  const dataPath = offlineCoresReady ? 'emulatorjs/data/' : 'https://cdn.emulatorjs.org/stable/data/';
-  const biosLine = biosUrl ? `window.EJS_biosUrl = ${JSON.stringify(biosUrl)};` : '';
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#game{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head>
-  <body><div id="game"></div><script>
-    window.EJS_player = '#game';
-    window.EJS_core = ${JSON.stringify(core)};
-    window.EJS_gameUrl = ${JSON.stringify(romUrl)};
-    ${biosLine}
-    window.EJS_pathtodata = ${JSON.stringify(dataPath)};
-    window.EJS_startOnLoaded = true;
-    window.EJS_color = '#38bdf8';
-  <\/script><script src="${dataPath}loader.js"><\/script></body></html>`;
+  // Use real same-origin player.html (NOT blob: iframe) so WASM Workers & EmulatorJS cores load cleanly!
+  const qs = new URLSearchParams({
+    core: core,
+    rom: romUrl,
+    offline: offlineCoresReady ? '1' : '0'
+  });
+  if (biosUrl) qs.set('bios', biosUrl);
 
-  const blob = new Blob([html], {type:'text/html'});
   emu.innerHTML = '';
   const ifr = document.createElement('iframe');
-  ifr.style.cssText = 'width:100%;height:100%;border:none;background:#000';
+  ifr.style.cssText = 'width:100%;height:100%;border:none;background:#050814';
   ifr.allow = 'gamepad; fullscreen; autoplay';
-  ifr.src = URL.createObjectURL(blob);
+  ifr.src = `player.html?${qs.toString()}`;
   emu.appendChild(ifr);
 
   document.getElementById('playerTitle').textContent = `🕹️ ${title} [${core.toUpperCase()}]`;
@@ -337,7 +338,12 @@ function renderSystems(){
     const btn = document.createElement('button');
     btn.className = 'btn primary';
     btn.textContent = '▶ اجرا';
-    btn.addEventListener('click', () => launchEmulator(sysObj.ejs, absUrl, f.name, psxBiosUrl));
+    // Smartly auto-detect real core from extension (e.g., .gg -> segaGG even if inside gba/, or Sega .bin > 128KB!)
+    let resolvedCore = detectCoreFromExt(f.name, sysObj.ejs);
+    if (activeSys === 'atari2600' && f.name.toLowerCase().endsWith('.bin') && f.size > 131072) {
+      resolvedCore = 'segaMD';
+    }
+    btn.addEventListener('click', () => launchEmulator(resolvedCore, absUrl, f.name, psxBiosUrl));
     row.appendChild(meta);
     row.appendChild(btn);
     list.appendChild(row);

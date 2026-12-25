@@ -69,8 +69,11 @@ h2{font-size:1.05rem;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
     <div class="stat"><div class="lbl">🧠 حافظه رم (RAM)</div><div class="val" id="ramVal">--</div><div class="bar"><i id="ramBar" style="width:0%"></i></div><div class="sub" id="swapSub">ZRAM Swap: --</div></div>
     <div class="stat"><div class="lbl">📦 حافظه داخلی NAND (/overlay)</div><div class="val" id="ovVal">--</div><div class="bar"><i id="ovBar" style="width:0%"></i></div><div class="sub" id="ovSub">128 MB NAND UBI</div></div>
     <div class="stat"><div class="lbl">💾 حافظه USB متصل</div><div class="val" id="usbVal">--</div><div class="bar"><i id="usbBar" style="width:0%"></i></div><div class="sub" id="usbSub">/mnt/usb</div></div>
-    <div class="stat"><div class="lbl">📶 دستگاه‌های متصل (DHCP)</div><div class="val" id="cliVal">--</div><div class="sub" id="upSub">Uptime: --</div></div>
+    <div class="stat"><div class="lbl">📶 دستگاه‌های متصل (LAN + Wi-Fi)</div><div class="val" id="cliVal">--</div><div class="sub" id="upSub">Uptime: --</div></div>
   </section>
+
+  <h2>📡 دستگاه‌های آنلاین روی شبکه (LAN و Wi-Fi)</h2>
+  <section class="svc-grid" id="cliGrid" style="margin-bottom:20px"></section>
 
   <h2>🚀 سرویس‌ها و پنل‌های اصلی</h2>
   <section class="apps" id="appsGrid"></section>
@@ -137,6 +140,20 @@ async function poll(){
     }
     document.getElementById('cliVal').textContent = d.clients + ' دستگاه';
     document.getElementById('upSub').textContent = 'Uptime: ' + fmtUp(d.uptime_sec);
+    const cg = document.getElementById('cliGrid');
+    if(d.client_list && d.client_list.length){
+      cg.innerHTML = d.client_list.map(c => `
+        <div class="svc">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:.88rem">${c.name || 'Device'}</div>
+            <div style="font-size:.75rem;color:var(--muted);direction:ltr;text-align:left">${c.ip} • ${c.mac}</div>
+          </div>
+          <span class="pill ok">${c.conn}</span>
+        </div>
+      `).join('');
+    } else {
+      cg.innerHTML = '<div class="svc" style="color:var(--muted)">در حال شناسایی دستگاه‌های شبکه...</div>';
+    }
 
     const usbP = document.getElementById('usbPill');
     if(d.usb.mounted){
@@ -159,6 +176,7 @@ async function poll(){
 
     const svcs = [
       ['Wi-Fi 2.4G/5G (b43-next)', !!d.services.wifi_b43next],
+      ['DHCP / DNS (dnsmasq)', !!d.services.dnsmasq],
       ['ArsinPXE Netboot (BIOS+UEFI)', !!d.services.pxe_netboot],
       ['PassWall2 / Xray', d.vpn.xray_running || d.vpn.singbox_running],
       ['WireGuard', d.vpn.wireguard_up],

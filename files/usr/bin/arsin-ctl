@@ -1,7 +1,8 @@
 #!/bin/sh
-# arsin-ctl v2.0 — All-in-one Control & Diagnostics Utility for ASUS RT-AC68U CuRom
+# arsin-ctl v4.1 — All-in-one Control & Diagnostics Utility for ASUS RT-AC68U CuRom
 
 set -e
+. /usr/lib/arsin-common.sh
 
 usage() {
 	cat <<EOF
@@ -26,7 +27,7 @@ cmd_status() {
 	echo "--- NAND Overlay (/overlay) ---"
 	df -h /overlay 2>/dev/null || true
 	echo "--- USB Mount (/mnt/usb) ---"
-	if mountpoint -q /mnt/usb 2>/dev/null; then
+	if is_mounted "/mnt/usb"; then
 		df -h /mnt/usb
 	else
 		echo "USB not mounted at /mnt/usb"
@@ -67,7 +68,7 @@ cmd_health() {
 
 cmd_create_swap() {
 	MB="${1:-512}"
-	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+	if ! is_mounted "/mnt/usb"; then
 		echo "ERROR: Please plug in a USB drive mounted at /mnt/usb first."
 		exit 1
 	fi
@@ -83,7 +84,7 @@ cmd_create_swap() {
 }
 
 cmd_sync_cores() {
-	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+	if ! is_mounted "/mnt/usb"; then
 		echo "ERROR: USB drive is not mounted at /mnt/usb."
 		exit 1
 	fi

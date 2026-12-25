@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ArsinArcade Retro Player</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:#050814;color:#f1f5f9;font-family:system-ui,sans-serif;overflow:hidden}
+#game{width:100%;height:100%}
+#status{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#050814;z-index:5;text-align:center;padding:20px}
+#status.hide{display:none}
+.err{color:#fca5a5;max-width:520px;line-height:1.7;font-size:.9rem}
+</style>
+</head>
+<body>
+<div id="status">
+  <div style="font-size:2.4rem">🕹️</div>
+  <div id="stTitle" style="font-weight:700;font-size:1rem">در حال بارگذاری شبیه‌ساز EmulatorJS...</div>
+  <div id="stDetail" class="err" style="color:#94a3b8"></div>
+</div>
+<div id="game"></div>
+<script>
+const p = new URLSearchParams(location.search);
+const core = p.get('core') || 'nes';
+const rom = p.get('rom') || '';
+const bios = p.get('bios') || '';
+const offline = p.get('offline') === '1';
+
+const st = document.getElementById('status');
+const stDetail = document.getElementById('stDetail');
+const dataPath = offline ? 'emulatorjs/data/' : 'https://cdn.emulatorjs.org/stable/data/';
+
+if (!rom) {
+  document.getElementById('stTitle').textContent = 'خطا: آدرس فایل رام مشخص نیست!';
+} else {
+  window.EJS_player = '#game';
+  window.EJS_core = core;
+  window.EJS_gameUrl = rom;
+  if (bios) window.EJS_biosUrl = bios;
+  window.EJS_pathtodata = dataPath;
+  window.EJS_startOnLoaded = true;
+  window.EJS_color = '#38bdf8';
+  window.EJS_onGameStart = function() { st.classList.add('hide'); };
+
+  stDetail.textContent = `سیستم: ${core.toUpperCase()} • منبع هسته: ${offline ? 'آفلاین (USB)' : 'آنلاین (CDN)'}`;
+
+  const s = document.createElement('script');
+  s.src = dataPath + 'loader.js';
+  s.onload = () => {
+    setTimeout(() => st.classList.add('hide'), 2200);
+  };
+  s.onerror = () => {
+    document.getElementById('stTitle').textContent = '⚠️ هسته شبیه‌ساز (EmulatorJS) بارگذاری نشد!';
+    stDetail.style.color = '#fca5a5';
+    stDetail.innerHTML = offline
+      ? 'فایل‌های آفلاین در مسیر <code>/mnt/usb/arcade/emulatorjs/data/</code> ناقص هستند. دکمه «دانلود هسته‌های آفلاین روی USB» را بزنید.'
+      : 'مرورگر شما به اینترنت (<code>cdn.emulatorjs.org</code>) دسترسی ندارد.<br>برای اجرای ۱۰۰٪ آفلاین، یک‌بار در صفحه قبل دکمه <b>«دانلود هسته‌های آفلاین روی USB»</b> را بزنید (یا وقتی اینترنت وصل است تست کنید).';
+  };
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>

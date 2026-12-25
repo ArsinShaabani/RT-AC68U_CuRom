@@ -1,8 +1,10 @@
 #!/bin/sh /etc/rc.common
-# RT-AC68U_CuRom v2.0 — Anti-Lockout SafeBoot & Boot-Time USB Automount Guard
+# RT-AC68U_CuRom v4.1 — Anti-Lockout SafeBoot, Clean USB Mount & PXE ISO Automount Guard
 
 START=99
 STOP=10
+
+. /usr/lib/arsin-common.sh
 
 protect_oom() {
 	local proc="$1"
@@ -13,30 +15,38 @@ protect_oom() {
 }
 
 mount_existing_usb() {
-	if ! mountpoint -q /mnt/usb 2>/dev/null; then
+	if ! is_mounted "/mnt/usb"; then
 		for dev in /dev/sd[a-z][0-9]*; do
 			[ -b "$dev" ] || continue
 			ACTION=add DEVTYPE=partition DEVNAME="$(basename "$dev")" /bin/sh /etc/hotplug.d/block/90-arsin-usb
-			mountpoint -q /mnt/usb 2>/dev/null && break
+			is_mounted "/mnt/usb" && break
 		done
+	else
+		# Ensure symlinks & ISO mounts are refreshed on boot
+		PXE_DIR="$(get_pxe_root)"
+		ROMS_DIR="$(get_roms_root)"
+		ln -sfn "$ROMS_DIR" /www/arcade/usb-roms
+		ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
+		ln -sfn "$PXE_DIR" /www/pxe/usb-pxe
+		ln -sfn "$PXE_DIR" /var/run/arsin_pxe
+		ln -sfn "$(get_shop_sw_dir)" /var/run/arsin_software
+		ln -sfn "$(get_shop_drv_dir)" /var/run/arsin_drivers
+		ln -sfn "$(get_shop_tools_dir)" /var/run/arsin_tools
+		[ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount 2>/dev/null || true
 	fi
 }
 
 start() {
-	# 1. Mount any USB drive that was already plugged in at power-on
 	mount_existing_usb
 
-	# 2. Anti-lockout check: guarantee SSH (dropbear) & LuCI/Portals (uhttpd) are alive
-	if ! pgrep -f "dropbear" >/dev/null 2>&1; then
-		/etc/init.d/dropbear restart >/dev/null 2>&1 || true
-	fi
-	if ! pgrep -f "uhttpd" >/dev/null 2>&1; then
-		/etc/init.d/uhttpd restart >/dev/null 2>&1 || true
-	fi
+	for svc in dropbear uhttpd dnsmasq; do
+		if ! pgrep -f "$svc" >/dev/null 2>&1; then
+			/etc/init.d/"$svc" restart >/dev/null 2>&1 || true
+		fi
+	done
 
-	# 3. Protect critical management daemons from Linux OOM killer on 256MB RAM
 	protect_oom "dropbear"
 	protect_oom "uhttpd"
 	protect_oom "dnsmasq"
-	logger -t arsin-safeboot "RT-AC68U CuRom SafeBoot check passed (SSH/LuCI/DNS OOM-protected)"
+	logger -t arsin-safeboot "RT-AC68U CuRom v4.1 SafeBoot passed (SSH/LuCI/dnsmasq protected)"
 }

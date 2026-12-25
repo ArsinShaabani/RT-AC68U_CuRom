@@ -28,7 +28,7 @@ if [ -f /etc/config/samba4 ]; then
 	uci set samba4.router_share.create_mask='0666'
 	uci set samba4.router_share.dir_mask='0777'
 
-	for PAIR in "pxe_share:PXE:/mnt/usb/pxe" "sw_share:Software:/mnt/usb/shop/software" "drv_share:Drivers:/mnt/usb/shop/drivers" "tools_share:Tools:/mnt/usb/shop/tools"; do
+	for PAIR in "pxe_share:PXE:/var/run/arsin_pxe" "pxe_iso:PXE-ISO:/tmp/pxe-mounts" "sw_share:Software:/var/run/arsin_software" "drv_share:Drivers:/var/run/arsin_drivers" "tools_share:Tools:/var/run/arsin_tools"; do
 		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
 		uci -q delete "samba4.$SID"
 		uci set "samba4.$SID=sambashare"
@@ -50,7 +50,7 @@ if [ -f /etc/config/ksmbd ]; then
 	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
 	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'
 
-	for PAIR in "usb_share:USB:/mnt/usb" "router_share:RouterShare:/srv/share" "pxe_share:PXE:/mnt/usb/pxe" "sw_share:Software:/mnt/usb/shop/software" "drv_share:Drivers:/mnt/usb/shop/drivers" "tools_share:Tools:/mnt/usb/shop/tools"; do
+	for PAIR in "usb_share:USB:/mnt/usb" "router_share:RouterShare:/srv/share" "pxe_share:PXE:/var/run/arsin_pxe" "pxe_iso:PXE-ISO:/tmp/pxe-mounts" "sw_share:Software:/var/run/arsin_software" "drv_share:Drivers:/var/run/arsin_drivers" "tools_share:Tools:/var/run/arsin_tools"; do
 		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; SPATH="${REST#*:}"
 		uci -q delete "ksmbd.$SID"
 		uci set "ksmbd.$SID=share"

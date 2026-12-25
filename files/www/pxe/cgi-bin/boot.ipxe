@@ -1,14 +1,20 @@
 #!/bin/sh
-# ArsinPXE Dynamic iPXE Boot Menu Generator (HTTP Gigabit Netboot — BIOS & UEFI)
-# Scans /mnt/usb/pxe/{windows,winpe,isos} live on every customer PC boot!
+# ArsinPXE v4.1 — Smart Zero-Extract Gigabit iPXE Boot Menu (Windows + WinPE + Ubuntu + Debian/Cutefish + Fallback ISO)
+# Dynamically scans BOTH loop-mounted ISOs (/tmp/pxe-mounts) AND extracted folders on /mnt/usb/PXE!
 
 echo "Content-Type: text/plain; charset=utf-8"
 echo "Cache-Control: no-store"
 echo ""
 
-LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.1.1")
+. /usr/lib/arsin-common.sh
+
+LAN_IP="$(get_lan_ip)"
 HTTP_BASE="http://${LAN_IP}:8095"
-PXE_ROOT="/mnt/usb/pxe"
+PXE_ROOT="$(get_pxe_root)"
+MNT_BASE="/tmp/pxe-mounts"
+
+# Auto-mount any newly dropped .ISO files before rendering menu!
+[ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount >/dev/null 2>&1 || true
 
 url_encode() {
 	printf '%s' "$1" | sed \
@@ -21,76 +27,249 @@ url_encode() {
 		-e 's/)/%29/g'
 }
 
+find_ci_file() {
+	local base="$1"
+	shift
+	for rel in "$@"; do
+		if [ -f "$base/$rel" ]; then
+			echo "$rel"
+			return 0
+		fi
+	done
+	return 1
+}
+
+TMP_MENU="/tmp/arsin_ipxe_menu_$$.txt"
+TMP_TARGETS="/tmp/arsin_ipxe_targets_$$.txt"
+: > "$TMP_MENU"
+: > "$TMP_TARGETS"
+
+WIN_IDX=0
+PE_IDX=0
+LNX_IDX=0
+RAW_IDX=0
+
+# Helper to register a Windows Installer (either loop-mounted ISO or extracted folder)
+add_win_entry() {
+	local label="$1" url_prefix="$2" share_name="$3" share_sub="$4" dir="$5"
+	local wim bcd bcd_efi sdi
+	wim=$(find_ci_file "$dir" "sources/boot.wim" "SOURCES/BOOT.WIM" "Sources/boot.wim") || return 1
+	bcd=$(find_ci_file "$dir" "boot/bcd" "boot/BCD" "BOOT/BCD" "Boot/BCD" || echo "boot/bcd")
+	bcd_efi=$(find_ci_file "$dir" "efi/microsoft/boot/bcd" "EFI/Microsoft/Boot/BCD" "EFI/MICROSOFT/BOOT/BCD" || echo "$bcd")
+	sdi=$(find_ci_file "$dir" "boot/boot.sdi" "boot/BOOT.SDI" "BOOT/BOOT.SDI" "Boot/boot.sdi" || echo "boot/boot.sdi")
+
+	WIN_IDX=$((WIN_IDX + 1))
+	local enc_sub
+	enc_sub=$(url_encode "$share_sub")
+	printf 'item win_%d    [WIN]  Install %s\n' "$WIN_IDX" "$label" >> "$TMP_MENU.win"
+	cat <<EOF >> "$TMP_TARGETS"
+
+:win_${WIN_IDX}
+echo =================================================================
+echo   ArsinPXE Gigabit Windows Installer: ${label}
+echo   Loading boot.wim via HTTP + Auto-SMB3 Setup Injector...
+echo =================================================================
+kernel \${base_url}/boot/wimboot
+initrd \${base_url}/cgi-bin/winpe-script.sh?type=ini                              winpeshl.ini
+initrd \${base_url}/cgi-bin/winpe-script.sh?type=bat&share=${share_name}&sub=${enc_sub} ArsinInstall.bat
+iseq \${platform} efi && initrd -n bcd ${url_prefix}/${bcd_efi} || initrd -n bcd ${url_prefix}/${bcd}
+initrd -n boot.sdi ${url_prefix}/${sdi}
+initrd -n boot.wim ${url_prefix}/${wim}
+boot || goto failed
+EOF
+}
+
+# Helper to register a WinPE Rescue image
+add_pe_entry() {
+	local label="$1" url_prefix="$2" dir="$3"
+	local wim bcd bcd_efi sdi
+	wim=$(find_ci_file "$dir" "sources/boot.wim" "SOURCES/BOOT.WIM" "boot.wim" "BOOT.WIM") || return 1
+	bcd=$(find_ci_file "$dir" "boot/bcd" "boot/BCD" "BOOT/BCD" "Boot/BCD" || true)
+	bcd_efi=$(find_ci_file "$dir" "efi/microsoft/boot/bcd" "EFI/Microsoft/Boot/BCD" || echo "$bcd")
+	sdi=$(find_ci_file "$dir" "boot/boot.sdi" "boot/BOOT.SDI" "BOOT/BOOT.SDI" "Boot/boot.sdi" || true)
+
+	PE_IDX=$((PE_IDX + 1))
+	printf 'item pe_%d     [PE]   Rescue %s\n' "$PE_IDX" "$label" >> "$TMP_MENU.pe"
+	cat <<EOF >> "$TMP_TARGETS"
+
+:pe_${PE_IDX}
+echo Loading WinPE Rescue: ${label} via Gigabit HTTP...
+kernel \${base_url}/boot/wimboot
+EOF
+	[ -n "$bcd" ] && echo "iseq \${platform} efi && initrd -n bcd ${url_prefix}/${bcd_efi} || initrd -n bcd ${url_prefix}/${bcd}" >> "$TMP_TARGETS"
+	[ -n "$sdi" ] && echo "initrd -n boot.sdi ${url_prefix}/${sdi}" >> "$TMP_TARGETS"
+	cat <<EOF >> "$TMP_TARGETS"
+initrd -n boot.wim ${url_prefix}/${wim}
+boot || goto failed
+EOF
+}
+
+# 1. Scan Loop-Mounted ISOs in /tmp/pxe-mounts/* (Zero-Extract Auto-Detection!)
+if [ -d "$MNT_BASE" ]; then
+	for MNT in "$MNT_BASE"/*; do
+		[ -d "$MNT" ] || continue
+		is_mounted "$MNT" || continue
+		ID=$(basename "$MNT")
+		ENC_ID=$(url_encode "$ID")
+		URL_P="\${base_url}/iso-mounts/${ENC_ID}"
+
+		# A) Windows Installer ISO? (has boot.wim AND setup.exe / install.wim / install.esd)
+		if find_ci_file "$MNT" "sources/boot.wim" "SOURCES/BOOT.WIM" "Sources/boot.wim" >/dev/null 2>&1; then
+			if find_ci_file "$MNT" "setup.exe" "SETUP.EXE" "sources/install.wim" "sources/install.esd" "SOURCES/INSTALL.WIM" "SOURCES/INSTALL.ESD" >/dev/null 2>&1; then
+				add_win_entry "$ID (ISO)" "$URL_P" "PXE-ISO" "$ID" "$MNT"
+				continue
+			else
+				# B) WinPE Rescue ISO (Active Password Changer, Strelec, Hiren's PE, etc.)
+				add_pe_entry "$ID (WinPE ISO)" "$URL_P" "$MNT"
+				continue
+			fi
+		fi
+
+		# C) Ubuntu / Casper Live ISO?
+		CASPER_K=$(find_ci_file "$MNT" "casper/vmlinuz" "casper/vmlinuz.efi" || true)
+		CASPER_I=$(find_ci_file "$MNT" "casper/initrd" "casper/initrd.lz" "casper/initrd.gz" || true)
+		if [ -n "$CASPER_K" ] && [ -n "$CASPER_I" ]; then
+			# Locate original ISO URL for casper url= parameter
+			ISO_URL=""
+			for SUB in isos ISOs windows Windows; do
+				for CAND in "$PXE_ROOT/$SUB"/*.iso "$PXE_ROOT/$SUB"/*.ISO; do
+					[ -f "$CAND" ] || continue
+					CID=$(basename "$CAND" | sed 's/\.iso$//I; s/[^A-Za-z0-9._-]/_/g')
+					if [ "$CID" = "$ID" ]; then
+						ISO_URL="\${base_url}/usb-pxe/${SUB}/$(url_encode "$(basename "$CAND")")"
+						break 2
+					fi
+				done
+			done
+			LNX_IDX=$((LNX_IDX + 1))
+			printf 'item lnx_%d    [LNX]  Live %s (Ubuntu/Casper HTTP)\n' "$LNX_IDX" "$ID" >> "$TMP_MENU.lnx"
+			cat <<EOF >> "$TMP_TARGETS"
+
+:lnx_${LNX_IDX}
+echo Loading Ubuntu/Casper Live Kernel: ${ID} via Gigabit HTTP...
+kernel ${URL_P}/${CASPER_K} initrd=$(basename "${CASPER_I}") boot=casper ip=dhcp ${ISO_URL:+url=${ISO_URL}} cloud-config-url=/dev/null quiet splash ---
+initrd ${URL_P}/${CASPER_I}
+boot || goto failed
+EOF
+			continue
+		fi
+
+		# D) Debian / Cutefish / Kali / Clonezilla live-boot ISO?
+		LIVE_K=$(find "$MNT/live" -maxdepth 1 -type f -name "vmlinuz*" 2>/dev/null | head -n 1 || true)
+		LIVE_I=$(find "$MNT/live" -maxdepth 1 -type f -name "initrd*" 2>/dev/null | head -n 1 || true)
+		LIVE_SQ=$(find "$MNT/live" -maxdepth 1 -type f -name "*.squashfs" 2>/dev/null | head -n 1 || true)
+		if [ -n "$LIVE_K" ] && [ -n "$LIVE_I" ] && [ -n "$LIVE_SQ" ]; then
+			BK=$(basename "$LIVE_K"); BI=$(basename "$LIVE_I"); BS=$(basename "$LIVE_SQ")
+			LNX_IDX=$((LNX_IDX + 1))
+			printf 'item lnx_%d    [LNX]  Live %s (Debian/Live HTTP)\n' "$LNX_IDX" "$ID" >> "$TMP_MENU.lnx"
+			cat <<EOF >> "$TMP_TARGETS"
+
+:lnx_${LNX_IDX}
+echo Loading Live Linux: ${ID} via Gigabit HTTP...
+kernel ${URL_P}/live/${BK} initrd=${BI} boot=live components ip=dhcp fetch=${URL_P}/live/${BS}
+initrd ${URL_P}/live/${BI}
+boot || goto failed
+EOF
+			continue
+		fi
+	done
+fi
+
+# 2. Scan Extracted Windows Installer Folders in $PXE_ROOT/windows/*
+if [ -d "$PXE_ROOT/windows" ]; then
+	for D in "$PXE_ROOT/windows"/*; do
+		[ -d "$D" ] || continue
+		NAME=$(basename "$D")
+		ENC=$(url_encode "$NAME")
+		add_win_entry "$NAME" "\${base_url}/usb-pxe/windows/${ENC}" "PXE" "windows/${NAME}" "$D" || true
+	done
+fi
+
+# 3. Scan Standalone WinPE .wim files or folders in $PXE_ROOT/winpe/*
+if [ -d "$PXE_ROOT/winpe" ]; then
+	for F in "$PXE_ROOT/winpe"/*; do
+		[ -e "$F" ] || continue
+		NAME=$(basename "$F")
+		case "$NAME" in .*|README*|readme*) continue ;; esac
+		ENC=$(url_encode "$NAME")
+		if [ -f "$F" ]; then
+			case "$NAME" in
+				*.wim|*.WIM)
+					PE_IDX=$((PE_IDX + 1))
+					printf 'item pe_%d     [PE]   Boot %s\n' "$PE_IDX" "$NAME" >> "$TMP_MENU.pe"
+					cat <<EOF >> "$TMP_TARGETS"
+
+:pe_${PE_IDX}
+echo Loading WinPE WIM: ${NAME}...
+kernel \${base_url}/boot/wimboot
+initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}
+boot || goto failed
+EOF
+					;;
+			esac
+		elif [ -d "$F" ]; then
+			add_pe_entry "$NAME" "\${base_url}/usb-pxe/winpe/${ENC}" "$F" || true
+		fi
+	done
+fi
+
+# 4. Fallback: Any unmounted raw .ISO in isos/ (SANBoot fallback if loop unavailable)
+if [ -d "$PXE_ROOT/isos" ]; then
+	for F in "$PXE_ROOT/isos"/*.iso "$PXE_ROOT/isos"/*.ISO; do
+		[ -f "$F" ] || continue
+		NAME=$(basename "$F")
+		ID=$(printf '%s' "$NAME" | sed 's/\.iso$//I; s/[^A-Za-z0-9._-]/_/g')
+		is_mounted "$MNT_BASE/$ID" && continue
+		RAW_IDX=$((RAW_IDX + 1))
+		ENC=$(url_encode "$NAME")
+		printf 'item raw_%d    [ISO]  SANBoot %s\n' "$RAW_IDX" "$NAME" >> "$TMP_MENU.lnx"
+		cat <<EOF >> "$TMP_TARGETS"
+
+:raw_${RAW_IDX}
+echo SANBooting ISO: ${NAME}...
+sanboot --no-describe --drive 0x80 \${base_url}/usb-pxe/isos/${ENC} || goto failed
+EOF
+	done
+fi
+
+# Emit final iPXE script!
 cat <<EOF
 #!ipxe
 set server_ip ${LAN_IP}
 set base_url ${HTTP_BASE}
 
 :start
-menu ArsinPXE v4.0 — ASUS RT-AC68U Repair Shop Netboot (\${platform}/\${buildarch})
-item --gap -- ================= [ 1. WINDOWS INSTALLERS (SMB3 Auto-Setup) ] =================
+menu ArsinPXE v4.1 — ASUS RT-AC68U Repair Shop Netboot (\${platform}/\${buildarch} | IP: \${net0/ip})
+item --gap -- ============== [ 1. WINDOWS INSTALLERS (Auto SMB3 Setup) ] ==============
 EOF
-
-WIN_IDX=0
-if [ -d "${PXE_ROOT}/windows" ]; then
-	for D in "${PXE_ROOT}/windows"/*; do
-		[ -d "$D" ] || continue
-		if [ -f "$D/sources/boot.wim" ] || [ -f "$D/SOURCES/BOOT.WIM" ] || [ -f "$D/Sources/boot.wim" ]; then
-			WIN_IDX=$((WIN_IDX + 1))
-			NAME=$(basename "$D")
-			printf 'item win_%d   [WIN]  Install %s\n' "$WIN_IDX" "$NAME"
-		fi
-	done
-fi
-if [ "$WIN_IDX" -eq 0 ]; then
-	echo "item --gap --   (Extract any Windows 7/10/11 ISO into \\\\${LAN_IP}\\PXE\\windows\\<Name>\\)"
+if [ -s "$TMP_MENU.win" ]; then
+	cat "$TMP_MENU.win"
+else
+	echo "item --gap --   (Drop Windows 7/10/11 .ISO or folder into \\\\${LAN_IP}\\PXE\\windows\\)"
 fi
 
-echo "item --gap -- ================= [ 2. WINPE RESCUE & SERVICE TOOLS ] ====================="
-PE_IDX=0
-if [ -d "${PXE_ROOT}/winpe" ]; then
-	for F in "${PXE_ROOT}/winpe"/*; do
-		[ -e "$F" ] || continue
-		NAME=$(basename "$F")
-		case "$NAME" in .*|README*|readme*) continue ;; esac
-		if [ -f "$F" ]; then
-			case "$NAME" in
-				*.wim|*.WIM)
-					PE_IDX=$((PE_IDX + 1))
-					printf 'item pe_%d    [PE]   Boot %s\n' "$PE_IDX" "$NAME"
-					;;
-			esac
-		elif [ -d "$F" ] && { [ -f "$F/sources/boot.wim" ] || [ -f "$F/boot.wim" ]; }; then
-			PE_IDX=$((PE_IDX + 1))
-			printf 'item pe_%d    [PE]   Boot %s\n' "$PE_IDX" "$NAME"
-		fi
-	done
-fi
-if [ "$PE_IDX" -eq 0 ]; then
-	echo "item --gap --   (Copy Hiren/Strelec/WinPE .wim or folder into \\\\${LAN_IP}\\PXE\\winpe\\)"
+echo "item --gap -- ============== [ 2. WINPE RESCUE & PASSWORD TOOLS ] ==================="
+if [ -s "$TMP_MENU.pe" ]; then
+	cat "$TMP_MENU.pe"
+else
+	echo "item --gap --   (Drop WinPE / Strelec / Hiren .iso or .wim into \\\\${LAN_IP}\\PXE\\winpe\\)"
 fi
 
-echo "item --gap -- ================= [ 3. LINUX LIVE & RESCUE ISOS ] ======================="
-ISO_IDX=0
-if [ -d "${PXE_ROOT}/isos" ]; then
-	for F in "${PXE_ROOT}/isos"/*.iso "${PXE_ROOT}/isos"/*.ISO; do
-		[ -f "$F" ] || continue
-		ISO_IDX=$((ISO_IDX + 1))
-		NAME=$(basename "$F")
-		printf 'item iso_%d   [ISO]  Boot %s\n' "$ISO_IDX" "$NAME"
-	done
-fi
-if [ "$ISO_IDX" -eq 0 ]; then
-	echo "item --gap --   (Copy Linux / Clonezilla / GParted / MemTest ISOs into \\\\${LAN_IP}\\PXE\\isos\\)"
+echo "item --gap -- ============== [ 3. LINUX LIVE & RESCUE ISOS ] ========================"
+if [ -s "$TMP_MENU.lnx" ]; then
+	cat "$TMP_MENU.lnx"
+else
+	echo "item --gap --   (Drop Ubuntu / Debian / Clonezilla .iso into \\\\${LAN_IP}\\PXE\\isos\\)"
 fi
 
 cat <<'EOF'
-item --gap -- ================= [ 4. ONLINE & SYSTEM UTILITIES ] ======================
+item --gap -- ============== [ 4. ONLINE & DIAGNOSTIC TOOLS ] =====================
 item netbootxyz [NET]  netboot.xyz (Online Linux / Rescue / MemTest86+ via Router VPN)
 item local      [HDD]  Boot from Local Hard Drive / SSD
+item sysinfo    [INF]  Show Client PC MAC / IP / BIOS-UEFI Info
 item shell      [CLI]  iPXE Interactive Shell
 item reboot     [SYS]  Reboot PC
-choose --timeout 45000 --default local selected || goto local
+choose --timeout 60000 --default local selected || goto local
 goto ${selected}
 
 :local
@@ -98,8 +277,19 @@ echo Booting from local disk...
 exit 0
 
 :netbootxyz
-echo Chainloading netboot.xyz over router internet/VPN...
+echo Chainloading netboot.xyz...
 iseq ${platform} efi && chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.efi || chain --autofree https://boot.netboot.xyz/ipxe/netboot.xyz.kpxe
+goto start
+
+:sysinfo
+echo -----------------------------------------
+echo   Client IP  : ${net0/ip}
+echo   Client MAC : ${net0/mac}
+echo   Platform   : ${platform} (${buildarch})
+echo   PXE Server : ${server_ip}
+echo -----------------------------------------
+echo Press any key to return...
+prompt
 goto start
 
 :shell
@@ -111,108 +301,15 @@ goto start
 reboot
 EOF
 
-# Emit Windows Installer targets using wimboot + injected auto-SMB3 setup.exe launcher!
-WIN_IDX=0
-if [ -d "${PXE_ROOT}/windows" ]; then
-	for D in "${PXE_ROOT}/windows"/*; do
-		[ -d "$D" ] || continue
-		WIM_REL=""
-		[ -f "$D/sources/boot.wim" ] && WIM_REL="sources/boot.wim"
-		[ -z "$WIM_REL" ] && [ -f "$D/SOURCES/BOOT.WIM" ] && WIM_REL="SOURCES/BOOT.WIM"
-		[ -z "$WIM_REL" ] && [ -f "$D/Sources/boot.wim" ] && WIM_REL="Sources/boot.wim"
-		[ -n "$WIM_REL" ] || continue
-
-		WIN_IDX=$((WIN_IDX + 1))
-		NAME=$(basename "$D")
-		ENC=$(url_encode "$NAME")
-
-		BCD_REL="boot/bcd"
-		[ -f "$D/efi/microsoft/boot/bcd" ] && BCD_EFI="efi/microsoft/boot/bcd" || BCD_EFI="boot/bcd"
-		[ -f "$D/boot/BCD" ] && BCD_REL="boot/BCD"
-		[ -f "$D/BOOT/BCD" ] && BCD_REL="BOOT/BCD"
-
-		SDI_REL="boot/boot.sdi"
-		[ -f "$D/boot/BOOT.SDI" ] && SDI_REL="boot/BOOT.SDI"
-		[ -f "$D/BOOT/BOOT.SDI" ] && SDI_REL="BOOT/BOOT.SDI"
-
-		cat <<EOF
-
-:win_${WIN_IDX}
-echo Loading Windows Installer: ${NAME} via Gigabit HTTP + wimboot...
-kernel \${base_url}/boot/wimboot
-initrd \${base_url}/cgi-bin/winpe-script.sh?type=ini                 winpeshl.ini
-initrd \${base_url}/cgi-bin/winpe-script.sh?type=bat&win=${ENC}     ArsinInstall.bat
-iseq \${platform} efi && initrd -n bcd \${base_url}/usb-pxe/windows/${ENC}/${BCD_EFI} || initrd -n bcd \${base_url}/usb-pxe/windows/${ENC}/${BCD_REL}
-initrd -n boot.sdi \${base_url}/usb-pxe/windows/${ENC}/${SDI_REL}
-initrd -n boot.wim \${base_url}/usb-pxe/windows/${ENC}/${WIM_REL}
-boot || goto failed
-EOF
-	done
-fi
-
-# Emit WinPE Rescue targets
-PE_IDX=0
-if [ -d "${PXE_ROOT}/winpe" ]; then
-	for F in "${PXE_ROOT}/winpe"/*; do
-		[ -e "$F" ] || continue
-		NAME=$(basename "$F")
-		case "$NAME" in .*|README*|readme*) continue ;; esac
-		ENC=$(url_encode "$NAME")
-		if [ -f "$F" ]; then
-			case "$NAME" in
-				*.wim|*.WIM)
-					PE_IDX=$((PE_IDX + 1))
-					cat <<EOF
-
-:pe_${PE_IDX}
-echo Loading WinPE WIM: ${NAME} via Gigabit HTTP + wimboot...
-kernel \${base_url}/boot/wimboot
-initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}
-boot || goto failed
-EOF
-					;;
-			esac
-		elif [ -d "$F" ] && { [ -f "$F/sources/boot.wim" ] || [ -f "$F/boot.wim" ]; }; then
-			PE_IDX=$((PE_IDX + 1))
-			WREL="boot.wim"
-			[ -f "$F/sources/boot.wim" ] && WREL="sources/boot.wim"
-			cat <<EOF
-
-:pe_${PE_IDX}
-echo Loading WinPE Folder: ${NAME} via Gigabit HTTP + wimboot...
-kernel \${base_url}/boot/wimboot
-EOF
-			[ -f "$F/boot/bcd" ] && echo "initrd -n bcd \${base_url}/usb-pxe/winpe/${ENC}/boot/bcd"
-			[ -f "$F/boot/boot.sdi" ] && echo "initrd -n boot.sdi \${base_url}/usb-pxe/winpe/${ENC}/boot/boot.sdi"
-			cat <<EOF
-initrd -n boot.wim \${base_url}/usb-pxe/winpe/${ENC}/${WREL}
-boot || goto failed
-EOF
-		fi
-	done
-fi
-
-# Emit ISO targets
-ISO_IDX=0
-if [ -d "${PXE_ROOT}/isos" ]; then
-	for F in "${PXE_ROOT}/isos"/*.iso "${PXE_ROOT}/isos"/*.ISO; do
-		[ -f "$F" ] || continue
-		ISO_IDX=$((ISO_IDX + 1))
-		NAME=$(basename "$F")
-		ENC=$(url_encode "$NAME")
-		cat <<EOF
-
-:iso_${ISO_IDX}
-echo Booting ISO: ${NAME} via HTTP SANBoot...
-sanboot --no-describe --drive 0x80 \${base_url}/usb-pxe/isos/${ENC} || goto failed
-EOF
-	done
-fi
+cat "$TMP_TARGETS"
 
 cat <<'EOF'
 
 :failed
-echo Boot failed! Press any key to return to ArsinPXE menu...
+echo.
+echo [!] Boot failed! Press any key to return to ArsinPXE menu...
 prompt
 goto start
 EOF
+
+rm -f "$TMP_MENU" "$TMP_MENU.win" "$TMP_MENU.pe" "$TMP_MENU.lnx" "$TMP_TARGETS"

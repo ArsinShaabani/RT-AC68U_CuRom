@@ -123,6 +123,12 @@ CONFIG_PACKAGE_kmod-fs-ext4=y
 CONFIG_PACKAGE_kmod-fs-exfat=y
 CONFIG_PACKAGE_kmod-fs-ntfs3=y
 CONFIG_PACKAGE_kmod-fs-vfat=y
+# Zero-Extract PXE .ISO loopback mounting (Windows UDF + Linux ISO9660) + mountpoint
+CONFIG_PACKAGE_kmod-loop=y
+CONFIG_PACKAGE_kmod-fs-isofs=y
+CONFIG_PACKAGE_kmod-fs-udf=y
+CONFIG_PACKAGE_losetup=y
+CONFIG_PACKAGE_mount-utils=y
 CONFIG_PACKAGE_kmod-nls-utf8=y
 CONFIG_PACKAGE_kmod-nls-cp437=y
 CONFIG_PACKAGE_kmod-nls-iso8859-1=y

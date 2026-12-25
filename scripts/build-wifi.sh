@@ -6,7 +6,7 @@ set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-CUROM_VER="${CUROM_VER:-4.0.0-WiFi-PXE}"
+CUROM_VER="${CUROM_VER:-4.1.0-WiFi-PXE}"
 PR_NUM="${PR_NUM:-26717}"
 JOBS="${JOBS:-$(nproc)}"
 
@@ -71,6 +71,7 @@ chmod 0755 \
   "${OPENWRT_DIR}/files/etc/uci-defaults/zz-93-arsin-wifi" \
   "${OPENWRT_DIR}/files/etc/hotplug.d/block/90-arsin-usb" \
   "${OPENWRT_DIR}/files/usr/bin/arsin-ctl" \
+  "${OPENWRT_DIR}/files/usr/bin/arsin-pxe-mount" \
   "${OPENWRT_DIR}/files/opt/arsinlocalshare/arsinlocalshare_daemon.py" \
   "${OPENWRT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \
   "${OPENWRT_DIR}/files/www/arcade/cgi-bin/roms.sh" \

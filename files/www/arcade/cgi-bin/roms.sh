@@ -1,11 +1,13 @@
 #!/bin/sh
-# ArsinArcade v2.0 CGI API — scans USB ROM folders, detects PS1 BIOS & manages offline EmulatorJS cores
+# ArsinArcade v4.1 CGI API — Fixed /proc/mounts USB detection + case-insensitive Roms/roms scanning
 
 echo "Content-Type: application/json; charset=utf-8"
 echo "Cache-Control: no-store"
 echo ""
 
-ROM_ROOT="/mnt/usb/roms"
+. /usr/lib/arsin-common.sh
+
+ROM_ROOT="$(get_roms_root)"
 EJS_LOCAL="/mnt/usb/arcade/emulatorjs/data/loader.js"
 SYNC_LOG="/tmp/arsin_ejs_sync.log"
 SYNC_PID="/tmp/arsin_ejs_sync.pid"
@@ -21,8 +23,8 @@ case "$QUERY_STRING" in
 esac
 
 if [ "$ACTION" = "sync_cores" ]; then
-	if ! mountpoint -q /mnt/usb 2>/dev/null; then
-		echo '{"ok":false,"message":"هیچ فلش USB به روتر متصل نیست! ابتدا یک فلش به پورت USB وصل کنید."}'
+	if ! is_mounted "/mnt/usb"; then
+		echo '{"ok":false,"message":"هیچ فلش یا SSD به پورت USB روتر متصل نیست!"}'
 		exit 0
 	fi
 	if [ -f "$SYNC_PID" ] && kill -0 "$(cat "$SYNC_PID" 2>/dev/null)" 2>/dev/null; then
@@ -54,7 +56,7 @@ if [ "$ACTION" = "sync_cores" ]; then
 		rm -f "$SYNC_PID"
 	) </dev/null >/dev/null 2>&1 &
 	echo $! > "$SYNC_PID"
-	echo '{"ok":true,"running":true,"message":"دانلود هسته‌های آفلاین EmulatorJS روی USB شروع شد (۲ تا ۴ دقیقه)."}'
+	echo '{"ok":true,"running":true,"message":"دانلود هسته‌های آفلاین EmulatorJS روی SSD/USB شروع شد (۲ تا ۴ دقیقه)."}'
 	exit 0
 fi
 
@@ -70,7 +72,10 @@ if [ "$ACTION" = "sync_status" ]; then
 fi
 
 USB_MOUNTED="false"
-mountpoint -q /mnt/usb 2>/dev/null && USB_MOUNTED="true"
+if is_mounted "/mnt/usb"; then
+	USB_MOUNTED="true"
+	[ -d "$ROM_ROOT" ] && ln -sfn "$ROM_ROOT" /www/arcade/usb-roms
+fi
 
 OFFLINE_READY="false"
 [ -f "$EJS_LOCAL" ] && OFFLINE_READY="true"
@@ -83,10 +88,11 @@ for b in scph5501.bin SCPH5501.BIN scph1001.bin SCPH1001.BIN psxonpsp660.bin; do
 	fi
 done
 
-printf '{"ok":true,"usb_mounted":%s,"offline_cores":%s,"psx_bios":"%s","systems":{' "$USB_MOUNTED" "$OFFLINE_READY" "$(json_escape "$PSX_BIOS")"
+printf '{"ok":true,"usb_mounted":%s,"rom_root":"%s","offline_cores":%s,"psx_bios":"%s","systems":{' \
+	"$USB_MOUNTED" "$(json_escape "$ROM_ROOT")" "$OFFLINE_READY" "$(json_escape "$PSX_BIOS")"
 
 FIRST_SYS=1
-for SYS in nes snes sega gba gb psx n64 atari2600; do
+for SYS in nes snes sega segagg gba gb psx n64 atari2600; do
 	[ "$FIRST_SYS" -eq 0 ] && printf ','
 	FIRST_SYS=0
 	printf '"%s":[' "$SYS"
@@ -99,7 +105,7 @@ for SYS in nes snes sega gba gb psx n64 atari2600; do
 			case "$NAME" in
 				.*|README*|readme*|scph*.bin|SCPH*.BIN|psxonpsp*.bin) continue ;;
 			esac
-			SIZE=$(wc -c < "$F" 2>/dev/null | tr -d ' ')
+			SIZE=$(ls -ln "$F" 2>/dev/null | awk '{print $5}')
 			[ -z "$SIZE" ] && SIZE=0
 			[ "$FIRST_FILE" -eq 0 ] && printf ','
 			FIRST_FILE=0

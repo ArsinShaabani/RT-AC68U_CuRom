@@ -1,6 +1,7 @@
 #!/bin/sh
-# RT-AC68U_CuRom v2.0 — Plug-and-Play USB Storage Auto-Mount & Safe Unmount
-# Handles ext4, NTFS (ntfs3), exFAT, FAT32 with race protection and exact device tracking
+# RT-AC68U_CuRom v4.1 — Plug-and-Play USB 3.0/2.0 Automounter (Fixed: no BusyBox mountpoint dependency, no double-mount!)
+
+. /usr/lib/arsin-common.sh
 
 [ "$DEVTYPE" = "partition" ] || exit 0
 case "$DEVNAME" in
@@ -9,99 +10,127 @@ case "$DEVNAME" in
 esac
 
 DEV="/dev/$DEVNAME"
-MOUNT_POINT="/mnt/usb"
 STATE_FILE="/var/run/arsin_usb_dev"
 LOCK_DIR="/tmp/arsin_usb.lock"
 
-# Lightweight atomic lock to prevent parallel hotplug race
 mkdir "$LOCK_DIR" 2>/dev/null || exit 0
 trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 
+mount_dev_to() {
+	local dev="$1"
+	local target="$2"
+	mkdir -p "$target"
+	local existing
+	existing=$(awk -v d="$dev" '$1 == d {print $2; exit}' /proc/mounts 2>/dev/null)
+	if [ -n "$existing" ] && [ "$existing" != "$target" ]; then
+		mount --bind "$existing" "$target" 2>/dev/null && return 0
+	fi
+	local fstype
+	fstype=$(blkid -s TYPE -o value "$dev" 2>/dev/null)
+	case "$fstype" in
+		ntfs)
+			mount -t ntfs3 -o rw,noatime,iocharset=utf8,umask=000 "$dev" "$target" 2>/dev/null || \
+			mount -t ntfs3 -o rw,noatime "$dev" "$target" 2>/dev/null || \
+			mount -o rw,noatime "$dev" "$target" 2>/dev/null
+			;;
+		exfat)
+			mount -t exfat -o rw,noatime,iocharset=utf8,umask=000 "$dev" "$target" 2>/dev/null || \
+			mount -o rw,noatime "$dev" "$target" 2>/dev/null
+			;;
+		vfat)
+			mount -t vfat -o rw,noatime,utf8=1,umask=000 "$dev" "$target" 2>/dev/null
+			;;
+		swap)
+			swapon "$dev" 2>/dev/null || true
+			return 2
+			;;
+		*)
+			mount -o rw,noatime "$dev" "$target" 2>/dev/null
+			;;
+	esac
+}
+
 if [ "$ACTION" = "add" ]; then
-	mkdir -p "$MOUNT_POINT"
-	if ! mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
-		# Check if block-mount already mounted this partition elsewhere
-		EXISTING_MNT=$(awk -v d="$DEV" '$1 == d {print $2; exit}' /proc/mounts 2>/dev/null)
-		if [ -n "$EXISTING_MNT" ] && [ "$EXISTING_MNT" != "$MOUNT_POINT" ]; then
-			mount --bind "$EXISTING_MNT" "$MOUNT_POINT" 2>/dev/null || true
-		else
-			FSTYPE=$(blkid -s TYPE -o value "$DEV" 2>/dev/null)
-			case "$FSTYPE" in
-				ntfs)
-					mount -t ntfs3 -o rw,noatime,iocharset=utf8,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
-					mount -t ntfs3 -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null || \
-					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-					;;
-				exfat)
-					mount -t exfat -o rw,noatime,iocharset=utf8,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null || \
-					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-					;;
-				vfat)
-					mount -t vfat -o rw,noatime,utf8=1,umask=000 "$DEV" "$MOUNT_POINT" 2>/dev/null
-					;;
-				swap)
-					swapon "$DEV" 2>/dev/null || true
-					exit 0
-					;;
-				*)
-					mount -o rw,noatime "$DEV" "$MOUNT_POINT" 2>/dev/null
-					;;
-			esac
+	# Never stack a second USB drive on top of /mnt/usb!
+	if is_mounted "/mnt/usb"; then
+		CUR_DEV=$(cat "$STATE_FILE" 2>/dev/null || awk '$2 == "/mnt/usb" {print $1; exit}' /proc/mounts)
+		if [ "$CUR_DEV" = "$DEV" ]; then
+			exit 0
 		fi
+		# Mount extra USB drives at /mnt/usb2, /mnt/usb3
+		EXTRA_MP="/mnt/usb2"
+		is_mounted "$EXTRA_MP" && EXTRA_MP="/mnt/usb3"
+		if ! is_mounted "$EXTRA_MP"; then
+			mount_dev_to "$DEV" "$EXTRA_MP" || true
+			logger -t arsin-usb "Mounted additional USB $DEV at $EXTRA_MP"
+		fi
+		exit 0
 	fi
 
-	if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
-		[ -f "$STATE_FILE" ] || echo "$DEV" > "$STATE_FILE"
+	mount_dev_to "$DEV" "/mnt/usb"
+	RC=$?
+	[ "$RC" -eq 2 ] && exit 0
+
+	if is_mounted "/mnt/usb"; then
+		echo "$DEV" > "$STATE_FILE"
+
+		# Respect user's existing capitalized folders (PXE, Roms, Software, Drivers, Tools) OR create clean defaults
+		PXE_DIR="$(get_pxe_root)"
+		ROMS_DIR="$(get_roms_root)"
+		SW_DIR="$(get_shop_sw_dir)"
+		DRV_DIR="$(get_shop_drv_dir)"
+		TLS_DIR="$(get_shop_tools_dir)"
+
 		mkdir -p \
-			"$MOUNT_POINT/shared" \
-			"$MOUNT_POINT/downloads" \
-			"$MOUNT_POINT/guest" \
-			"$MOUNT_POINT/guest_temp" \
-			"$MOUNT_POINT/roms/nes" \
-			"$MOUNT_POINT/roms/snes" \
-			"$MOUNT_POINT/roms/sega" \
-			"$MOUNT_POINT/roms/gba" \
-			"$MOUNT_POINT/roms/gb" \
-			"$MOUNT_POINT/roms/psx" \
-			"$MOUNT_POINT/roms/n64" \
-			"$MOUNT_POINT/roms/atari2600" \
-			"$MOUNT_POINT/arcade/emulatorjs" \
-			"$MOUNT_POINT/pxe/windows" \
-			"$MOUNT_POINT/pxe/winpe" \
-			"$MOUNT_POINT/pxe/isos" \
-			"$MOUNT_POINT/shop/software" \
-			"$MOUNT_POINT/shop/drivers" \
-			"$MOUNT_POINT/shop/tools" 2>/dev/null || true
+			"/mnt/usb/shared" \
+			"/mnt/usb/downloads" \
+			"/mnt/usb/guest" \
+			"/mnt/usb/guest_temp" \
+			"$ROMS_DIR/nes" "$ROMS_DIR/snes" "$ROMS_DIR/sega" "$ROMS_DIR/gba" \
+			"$ROMS_DIR/gb" "$ROMS_DIR/psx" "$ROMS_DIR/n64" "$ROMS_DIR/atari2600" "$ROMS_DIR/segagg" \
+			"/mnt/usb/arcade/emulatorjs" \
+			"$PXE_DIR/windows" "$PXE_DIR/winpe" "$PXE_DIR/isos" \
+			"$SW_DIR" "$DRV_DIR" "$TLS_DIR" 2>/dev/null || true
 
-		chmod 0777 "$MOUNT_POINT/shared" "$MOUNT_POINT/downloads" "$MOUNT_POINT/guest" "$MOUNT_POINT/guest_temp" "$MOUNT_POINT/roms" "$MOUNT_POINT/pxe" "$MOUNT_POINT/shop" 2>/dev/null || true
-
-		# Auto-deploy Windows Post-Install & Diagnostics script onto USB SSD /shop/tools/
-		if [ -f /www/pxe/tools/ArsinShop_PostInstall.bat ] && [ ! -f "$MOUNT_POINT/shop/tools/ArsinShop_PostInstall.bat" ]; then
-			cp -f /www/pxe/tools/ArsinShop_PostInstall.bat "$MOUNT_POINT/shop/tools/ArsinShop_PostInstall.bat" 2>/dev/null || true
+		# Auto-deploy Windows Post-Install & Diagnostics script into Tools folder
+		if [ -f /www/pxe/tools/ArsinShop_PostInstall.bat ] && [ ! -f "$TLS_DIR/ArsinShop_PostInstall.bat" ]; then
+			cp -f /www/pxe/tools/ArsinShop_PostInstall.bat "$TLS_DIR/ArsinShop_PostInstall.bat" 2>/dev/null || true
 		fi
 
-		ln -sfn "$MOUNT_POINT/roms" /www/arcade/usb-roms
-		ln -sfn "$MOUNT_POINT/arcade/emulatorjs" /www/arcade/emulatorjs
-		ln -sfn "$MOUNT_POINT/pxe" /www/pxe/usb-pxe
+		# Canonical symlinks so Web portals & SMB shares work regardless of uppercase/lowercase names
+		ln -sfn "$ROMS_DIR" /www/arcade/usb-roms
+		ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
+		ln -sfn "$PXE_DIR" /www/pxe/usb-pxe
+		ln -sfn "$PXE_DIR" /var/run/arsin_pxe
+		ln -sfn "$SW_DIR" /var/run/arsin_software
+		ln -sfn "$DRV_DIR" /var/run/arsin_drivers
+		ln -sfn "$TLS_DIR" /var/run/arsin_tools
 
-		if [ -f "$MOUNT_POINT/swapfile" ]; then
-			swapon "$MOUNT_POINT/swapfile" 2>/dev/null || true
-		fi
+		# Loop-mount any .ISO images in PXE folders automatically
+		[ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount 2>/dev/null || true
 
-		logger -t arsin-usb "Mounted $DEV on $MOUNT_POINT and initialized CuRom folders"
-		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
+		# Activate optional USB swapfile
+		[ -f /mnt/usb/swapfile ] && swapon /mnt/usb/swapfile 2>/dev/null || true
+
+		logger -t arsin-usb "Mounted $DEV on /mnt/usb (PXE=$PXE_DIR, Roms=$ROMS_DIR)"
 		[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd reload 2>/dev/null || true
-		[ -x /etc/init.d/minidlna ] && /etc/init.d/minidlna restart 2>/dev/null || true
+		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
 		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
 	fi
 elif [ "$ACTION" = "remove" ]; then
 	CUR_DEV=$(cat "$STATE_FILE" 2>/dev/null || echo "")
-	if [ "$CUR_DEV" = "$DEV" ] || [ -z "$CUR_DEV" ]; then
-		if mountpoint -q "$MOUNT_POINT" 2>/dev/null; then
-			[ -f "$MOUNT_POINT/swapfile" ] && swapoff "$MOUNT_POINT/swapfile" 2>/dev/null || true
-			umount -l "$MOUNT_POINT" 2>/dev/null || true
-			rm -f "$STATE_FILE"
-			logger -t arsin-usb "Safely unmounted $MOUNT_POINT after $DEV removal"
-		fi
+	if [ "$CUR_DEV" = "$DEV" ]; then
+		[ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount unmount 2>/dev/null || true
+		[ -f /mnt/usb/swapfile ] && swapoff /mnt/usb/swapfile 2>/dev/null || true
+		is_mounted "/mnt/usb" && umount -l /mnt/usb 2>/dev/null || true
+		rm -f "$STATE_FILE"
+		logger -t arsin-usb "Safely unmounted /mnt/usb after $DEV removal"
+	else
+		for mp in /mnt/usb2 /mnt/usb3; do
+			MDEV=$(awk -v m="$mp" '$2 == m {print $1; exit}' /proc/mounts 2>/dev/null)
+			if [ "$MDEV" = "$DEV" ]; then
+				umount -l "$mp" 2>/dev/null || true
+			fi
+		done
 	fi
 fi
