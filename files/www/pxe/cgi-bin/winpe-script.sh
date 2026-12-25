@@ -74,17 +74,21 @@ printf 'net use S: \\\\%s\\Software arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\
 printf 'net use T: \\\\%s\\Tools    arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\n' "$LAN_IP"
 printf 'echo       TIP: Need NVMe/VMD storage driver in Setup? Browse D:\\ !\r\n'
 printf 'echo [4/4] Launching Windows Setup GUI (please wait)...\r\n'
-printf 'if exist "Z:\\%s\\sources\\setup.exe" (\r\n' "$SUB"
-printf '    start /wait "" "Z:\\%s\\sources\\setup.exe"\r\n' "$SUB"
-printf ') else if exist "Z:\\%s\\SOURCES\\SETUP.EXE" (\r\n' "$SUB"
-printf '    start /wait "" "Z:\\%s\\SOURCES\\SETUP.EXE"\r\n' "$SUB"
-printf ') else (\r\n'
-printf '    start /wait "" "Z:\\%s\\setup.exe"\r\n' "$SUB"
+printf 'cd /d "Z:\\%s"\r\n' "$SUB"
+printf 'if exist "Z:\\%s\\setup.exe" (\r\n' "$SUB"
+printf '    "Z:\\%s\\setup.exe"\r\n' "$SUB"
+printf ') else if exist "Z:\\%s\\SETUP.EXE" (\r\n' "$SUB"
+printf '    "Z:\\%s\\SETUP.EXE"\r\n' "$SUB"
+printf ') else if exist "X:\\sources\\setup.exe" (\r\n'
+printf '    if exist "Z:\\%s\\sources\\install.wim" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.wim"\r\n' "$SUB" "$SUB"
+printf '    if exist "Z:\\%s\\sources\\install.esd" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.esd"\r\n' "$SUB" "$SUB"
+printf '    if exist "Z:\\%s\\sources\\install.swm" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.swm"\r\n' "$SUB" "$SUB"
 printf ')\r\n'
 printf 'echo.\r\n'
 printf 'echo ===========================================================================\r\n'
-printf 'echo   Windows Setup window closed. Type "wpeutil reboot" to restart PC,\r\n'
-printf 'echo   or run setup manually from Z:\\%s\\sources\\setup.exe\r\n' "$SUB"
+printf 'echo   Windows Setup launched! Keep this CMD window open while installing.\r\n'
+printf 'echo   Shop Drives ready: Z: (Windows)  D: (Drivers)  S: (Software)  T: (Tools)\r\n'
+printf 'echo   Type "wpeutil reboot" when finished to restart the PC.\r\n'
 printf 'echo ===========================================================================\r\n'
 printf 'goto end\r\n'
 printf ':mount_fail\r\n'
