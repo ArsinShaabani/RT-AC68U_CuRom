@@ -15,6 +15,7 @@ for f in \
   "${ROOT_DIR}/files/etc/uci-defaults/zz-90-arsin-system" \
   "${ROOT_DIR}/files/etc/uci-defaults/zz-91-arsin-network-vpn" \
   "${ROOT_DIR}/files/etc/uci-defaults/zz-92-arsin-services" \
+  "${ROOT_DIR}/files/etc/uci-defaults/zz-93-arsin-wifi" \
   "${ROOT_DIR}/files/etc/hotplug.d/block/90-arsin-usb" \
   "${ROOT_DIR}/files/usr/bin/arsin-ctl" \
   "${ROOT_DIR}/files/www/arsinhub/cgi-bin/status.sh" \

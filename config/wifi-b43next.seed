@@ -1,0 +1,139 @@
+# RT-AC68U_CuRom v3.0.0 — Wi-Fi Edition (.config seed)
+# Target: OpenWrt main + PR #26717 (Linux 6.18 + kmod-b43-next Dual-Band BCM4360 2.4GHz + 5GHz VHT80 Wi-Fi)
+
+CONFIG_TARGET_bcm53xx=y
+CONFIG_TARGET_bcm53xx_generic=y
+CONFIG_TARGET_bcm53xx_generic_DEVICE_asus_rt-ac68u=y
+
+# =========================================================================
+# 1. Native Dual-Band 2.4GHz + 5GHz VHT80 BCM4360 Wi-Fi (b43-next)
+# =========================================================================
+CONFIG_PACKAGE_kmod-b43-next=y
+CONFIG_PACKAGE_b43-firmware-784-ac=y
+# Keep DFS off for instant non-DFS ch36 5GHz VHT80 AP bring-up; exclude legacy kmod-b43
+# CONFIG_B43_NEXT_DFS is not set
+CONFIG_B43_NEXT_CSA=y
+# CONFIG_PACKAGE_kmod-b43 is not set
+CONFIG_PACKAGE_wpad-mbedtls=y
+CONFIG_PACKAGE_iw-full=y
+CONFIG_PACKAGE_pciutils=y
+CONFIG_PACKAGE_nvram=y
+
+# =========================================================================
+# 2. LuCI Web Admin + Argon Modern Theme + uhttpd
+# =========================================================================
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-ssl=y
+CONFIG_PACKAGE_luci-compat=y
+CONFIG_PACKAGE_luci-lua-runtime=y
+CONFIG_PACKAGE_luci-theme-argon=y
+CONFIG_PACKAGE_luci-app-argon-config=y
+CONFIG_PACKAGE_uhttpd=y
+CONFIG_PACKAGE_uhttpd-mod-ubus=y
+
+# Replace dnsmasq with dnsmasq-full (required for PassWall2 nftset + AdBlock)
+# CONFIG_PACKAGE_dnsmasq is not set
+CONFIG_PACKAGE_dnsmasq-full=y
+
+# =========================================================================
+# 3. Unfiltered Internet & Multi-Protocol VPN (PassWall2 FA + Xray + sing-box + WG + OpenVPN)
+# =========================================================================
+CONFIG_PACKAGE_kmod-nft-tproxy=y
+CONFIG_PACKAGE_kmod-nft-socket=y
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_kmod-wireguard=y
+CONFIG_PACKAGE_wireguard-tools=y
+CONFIG_PACKAGE_luci-proto-wireguard=y
+CONFIG_PACKAGE_openvpn-openssl=y
+CONFIG_PACKAGE_luci-app-openvpn=y
+CONFIG_PACKAGE_luci-app-passwall2=y
+CONFIG_PACKAGE_luci-i18n-passwall2-fa=y
+CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_Xray=y
+CONFIG_PACKAGE_luci-app-passwall2_INCLUDE_SingBox=y
+CONFIG_PACKAGE_xray-core=y
+CONFIG_PACKAGE_sing-box=y
+CONFIG_PACKAGE_chinadns-ng=y
+CONFIG_PACKAGE_geoview=y
+CONFIG_PACKAGE_v2ray-geoip=y
+CONFIG_PACKAGE_v2ray-geosite=y
+CONFIG_PACKAGE_tcping=y
+
+# =========================================================================
+# 4. Python 3 Runtime for ArsinLocalShare v2.2 Router Edition
+# =========================================================================
+CONFIG_PACKAGE_python3-light=y
+CONFIG_PACKAGE_python3-base=y
+CONFIG_PACKAGE_python3-urllib=y
+CONFIG_PACKAGE_python3-email=y
+CONFIG_PACKAGE_python3-codecs=y
+CONFIG_PACKAGE_python3-openssl=y
+CONFIG_PACKAGE_python3-logging=y
+CONFIG_PACKAGE_python3-uuid=y
+CONFIG_PACKAGE_python3-decimal=y
+CONFIG_PACKAGE_python3-ctypes=y
+
+# =========================================================================
+# 5. High-Speed LAN File Sharing & Media NAS (ksmbd SMB3, vsftpd FTP, MiniDLNA, SFTP)
+# =========================================================================
+CONFIG_PACKAGE_ksmbd-server=y
+CONFIG_PACKAGE_luci-app-ksmbd=y
+CONFIG_PACKAGE_vsftpd=y
+CONFIG_PACKAGE_minidlna=y
+CONFIG_PACKAGE_luci-app-minidlna=y
+CONFIG_PACKAGE_openssh-sftp-server=y
+
+# =========================================================================
+# 6. Power-User Extras (Aria2+AriaNg, TTYD, AdBlock, WoL, SQM, Bandwidth, UPnP, DDNS)
+# =========================================================================
+CONFIG_PACKAGE_aria2=y
+CONFIG_PACKAGE_luci-app-aria2=y
+CONFIG_PACKAGE_ariang=y
+CONFIG_PACKAGE_ttyd=y
+CONFIG_PACKAGE_luci-app-ttyd=y
+CONFIG_PACKAGE_adblock=y
+CONFIG_PACKAGE_luci-app-adblock=y
+CONFIG_PACKAGE_etherwake=y
+CONFIG_PACKAGE_luci-app-wol=y
+CONFIG_PACKAGE_luci-app-sqm=y
+CONFIG_PACKAGE_nlbwmon=y
+CONFIG_PACKAGE_luci-app-nlbwmon=y
+CONFIG_PACKAGE_luci-app-upnp=y
+CONFIG_PACKAGE_ddns-scripts=y
+CONFIG_PACKAGE_luci-app-ddns=y
+
+# =========================================================================
+# 7. USB 3.0 / 2.0 Storage, Filesystems, ZRAM Swap & 4G/5G Tethering
+# =========================================================================
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_blkid=y
+CONFIG_PACKAGE_swap-utils=y
+CONFIG_PACKAGE_hd-idle=y
+CONFIG_PACKAGE_zram-swap=y
+CONFIG_PACKAGE_kmod-zram=y
+CONFIG_PACKAGE_kmod-usb2=y
+CONFIG_PACKAGE_kmod-usb3=y
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_kmod-usb-storage-extras=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+CONFIG_PACKAGE_kmod-nls-utf8=y
+CONFIG_PACKAGE_kmod-nls-cp437=y
+CONFIG_PACKAGE_kmod-nls-iso8859-1=y
+CONFIG_PACKAGE_kmod-usb-net-rndis=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y
+CONFIG_PACKAGE_kmod-usb-net-qmi-wwan=y
+
+# =========================================================================
+# 8. Core Utilities
+# =========================================================================
+CONFIG_PACKAGE_curl=y
+CONFIG_PACKAGE_ca-bundle=y
+CONFIG_PACKAGE_ca-certificates=y
+CONFIG_PACKAGE_unzip=y
+CONFIG_PACKAGE_jq=y
+CONFIG_PACKAGE_nano=y
+CONFIG_PACKAGE_htop=y
+CONFIG_PACKAGE_procps-ng-pgrep=y

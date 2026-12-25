@@ -1,5 +1,7 @@
 build/
+build-wifi/
 dist/
+dist-wifi/
 release/
 *.trx
 *.tar.zst

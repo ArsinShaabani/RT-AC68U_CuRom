@@ -68,13 +68,21 @@ ip link show type wireguard 2>/dev/null | grep -q "UP" && VPN_WG="true"
 VPN_OVPN=$(is_running "openvpn")
 
 SVC_SHARE=$(is_running "arsinlocalshare_daemon.py")
-SVC_SMB=$(is_running "smbd")
+SVC_SMB="false"
+if [ "$(is_running "smbd")" = "true" ] || [ "$(is_running "ksmbd.mountd")" = "true" ]; then
+	SVC_SMB="true"
+fi
+SVC_WIFI="false"
+ls /sys/class/ieee80211/phy* >/dev/null 2>&1 && SVC_WIFI="true"
 SVC_FTP=$(is_running "vsftpd")
 SVC_DLNA=$(is_running "minidlnad")
 SVC_ARIA2=$(is_running "aria2c")
 SVC_TTYD=$(is_running "ttyd")
 SVC_ADBLOCK="false"
 [ "$(uci -q get adblock.global.adb_enabled 2>/dev/null)" = "1" ] && SVC_ADBLOCK="true"
+
+CUROM_VER="2.0.0"
+[ "$SVC_WIFI" = "true" ] && CUROM_VER="3.0.0-WiFi"
 
 LAN_IP=$(json_escape "$(uci -q get network.lan.ipaddr || echo '192.168.1.1')")
 
@@ -83,7 +91,7 @@ cat <<EOF
   "hostname": "$HOST",
   "model": "$MODEL",
   "openwrt": "$VER",
-  "curom_version": "2.0.0",
+  "curom_version": "$CUROM_VER",
   "lan_ip": "$LAN_IP",
   "uptime_sec": $UPTIME_SEC,
   "load": "$LOAD",
@@ -111,6 +119,7 @@ cat <<EOF
     "openvpn_running": $VPN_OVPN
   },
   "services": {
+    "wifi_b43next": $SVC_WIFI,
     "arsinlocalshare": $SVC_SHARE,
     "samba4": $SVC_SMB,
     "vsftpd": $SVC_FTP,

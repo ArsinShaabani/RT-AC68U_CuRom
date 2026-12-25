@@ -157,11 +157,12 @@ async function poll(){
     vpnP.className = 'pill ' + (vpnActive ? 'ok' : 'warn');
 
     const svcs = [
+      ['Wi-Fi 2.4G/5G (b43-next)', !!d.services.wifi_b43next],
       ['PassWall2 / Xray', d.vpn.xray_running || d.vpn.singbox_running],
       ['WireGuard', d.vpn.wireguard_up],
       ['OpenVPN', d.vpn.openvpn_running],
       ['ArsinLocalShare (:8080)', d.services.arsinlocalshare],
-      ['Samba4 (SMB)', d.services.samba4],
+      ['SMB3 NAS (ksmbd/Samba)', d.services.samba4],
       ['vsftpd (FTP)', d.services.vsftpd],
       ['MiniDLNA (TV Stream)', d.services.minidlna],
       ['Aria2 Downloader', d.services.aria2],

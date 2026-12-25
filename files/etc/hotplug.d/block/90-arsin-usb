@@ -78,6 +78,7 @@ if [ "$ACTION" = "add" ]; then
 
 		logger -t arsin-usb "Mounted $DEV on $MOUNT_POINT and initialized CuRom folders"
 		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
+		[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd reload 2>/dev/null || true
 		[ -x /etc/init.d/minidlna ] && /etc/init.d/minidlna restart 2>/dev/null || true
 		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
 	fi

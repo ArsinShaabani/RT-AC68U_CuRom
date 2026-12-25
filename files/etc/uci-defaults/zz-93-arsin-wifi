@@ -1,0 +1,57 @@
+#!/bin/sh
+# RT-AC68U_CuRom v3.0 — Dual-Band 2.4GHz + 5GHz VHT80 Wi-Fi Auto-Setup (kmod-b43-next)
+# Safely enables both BCM4360 radios on boot (non-DFS ch 36 on 5GHz for instant AP bring-up)
+
+# Only run if wireless hardware is present (kmod-b43-next / mac80211)
+[ -d /sys/class/ieee80211 ] || exit 0
+
+# Wait briefly for wifi config / b43-next radio registration
+n=0
+while [ "$n" -lt 30 ]; do
+	if uci -q show wireless 2>/dev/null | grep -q '=wifi-device$'; then
+		break
+	fi
+	wifi config >/dev/null 2>&1 || true
+	sleep 2
+	n=$((n + 1))
+done
+
+RADIOS=$(uci -q show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-device$/\1/p')
+[ -n "$RADIOS" ] || exit 0
+
+for dev in $RADIOS; do
+	band=$(uci -q get "wireless.$dev.band")
+	uci -q set "wireless.$dev.disabled=0"
+	uci -q set "wireless.$dev.country=US"
+	case "$band" in
+		2g)
+			uci -q set "wireless.$dev.channel=6"
+			uci -q set "wireless.$dev.htmode=HT20"
+			;;
+		*)
+			uci -q set "wireless.$dev.channel=36"
+			uci -q set "wireless.$dev.htmode=VHT80"
+			;;
+	esac
+done
+
+IFACES=$(uci -q show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p')
+for ifc in $IFACES; do
+	dev=$(uci -q get "wireless.$ifc.device")
+	band=$(uci -q get "wireless.$dev.band")
+	case "$band" in
+		2g) ssid='RT-AC68U-Arsin-2G' ;;
+		*)  ssid='RT-AC68U-Arsin-5G' ;;
+	esac
+	uci -q set "wireless.$ifc.disabled=0"
+	uci -q set "wireless.$ifc.mode=ap"
+	uci -q set "wireless.$ifc.network=lan"
+	uci -q set "wireless.$ifc.ssid=$ssid"
+	uci -q set "wireless.$ifc.encryption=psk2"
+	uci -q set "wireless.$ifc.key=arsin1234"
+done
+
+uci -q commit wireless
+wifi reload >/dev/null 2>&1 || wifi up >/dev/null 2>&1 || true
+
+exit 0

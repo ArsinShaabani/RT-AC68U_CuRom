@@ -32,6 +32,34 @@ if [ -f /etc/config/samba4 ]; then
 	/etc/init.d/samba4 enable 2>/dev/null || true
 fi
 
+# 1b. ksmbd (Ultra-fast Linux 6.18 Kernel SMB3 Server — low RAM, native Windows 10/11/macOS)
+if [ -f /etc/config/ksmbd ]; then
+	uci set ksmbd.@globals[0].name='RT-AC68U-Arsin'
+	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
+	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v3 SMB3 NAS'
+
+	uci -q delete ksmbd.usb_share
+	uci set ksmbd.usb_share=share
+	uci set ksmbd.usb_share.name='USB'
+	uci set ksmbd.usb_share.path='/mnt/usb'
+	uci set ksmbd.usb_share.read_only='no'
+	uci set ksmbd.usb_share.guest_ok='yes'
+	uci set ksmbd.usb_share.create_mask='0666'
+	uci set ksmbd.usb_share.dir_mask='0777'
+
+	uci -q delete ksmbd.router_share
+	uci set ksmbd.router_share=share
+	uci set ksmbd.router_share.name='RouterShare'
+	uci set ksmbd.router_share.path='/srv/share'
+	uci set ksmbd.router_share.read_only='no'
+	uci set ksmbd.router_share.guest_ok='yes'
+	uci set ksmbd.router_share.create_mask='0666'
+	uci set ksmbd.router_share.dir_mask='0777'
+
+	uci commit ksmbd
+	/etc/init.d/ksmbd enable 2>/dev/null || true
+fi
+
 # 2. MiniDLNA (Smart TV / PlayStation / Xbox media streaming)
 if [ -f /etc/config/minidlna ]; then
 	uci set minidlna.config.enabled='1'

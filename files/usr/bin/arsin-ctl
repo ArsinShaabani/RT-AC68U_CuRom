@@ -8,6 +8,7 @@ usage() {
 RT-AC68U_CuRom v2.0 Control Utility (arsin-ctl)
 Usage:
   arsin-ctl status             Show CPU, RAM, ZRAM, NAND overlay, USB & service status
+  arsin-ctl wifi               Show dual-band BCM4360 b43-next Wi-Fi interfaces & clients
   arsin-ctl health             Run self-diagnostics (TProxy/flow_offloading, vsftpd, SSH/LuCI, NAND)
   arsin-ctl usb                Show mounted USB storage & folder layout
   arsin-ctl create-swap [MB]   Create a persistent USB swapfile (default: 512 MB)
@@ -106,14 +107,21 @@ cmd_sync_cores() {
 }
 
 cmd_restart() {
-	for svc in uhttpd arsinlocalshare samba4 vsftpd minidlna aria2 ttyd arsin-safeboot; do
+	for svc in uhttpd arsinlocalshare ksmbd samba4 vsftpd minidlna aria2 ttyd arsin-safeboot; do
 		[ -x "/etc/init.d/$svc" ] && /etc/init.d/"$svc" restart 2>/dev/null || true
 	done
 	echo "All CuRom services restarted."
 }
 
+cmd_wifi() {
+	echo "=== BCM4360 Dual-Band Wi-Fi (b43-next) ==="
+	lsmod | grep -E "b43|mac80211" || echo "b43-next not loaded"
+	iw dev 2>/dev/null || true
+}
+
 case "${1:-}" in
 	status) cmd_status ;;
+	wifi) cmd_wifi ;;
 	health) cmd_health ;;
 	usb) df -h /mnt/usb 2>/dev/null || echo "No USB mounted at /mnt/usb" ;;
 	create-swap) cmd_create_swap "$2" ;;

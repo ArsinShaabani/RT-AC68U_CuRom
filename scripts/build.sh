@@ -110,6 +110,7 @@ prepare_overlay() {
     "${dst}/etc/uci-defaults/zz-90-arsin-system" \
     "${dst}/etc/uci-defaults/zz-91-arsin-network-vpn" \
     "${dst}/etc/uci-defaults/zz-92-arsin-services" \
+    "${dst}/etc/uci-defaults/zz-93-arsin-wifi" \
     "${dst}/etc/hotplug.d/block/90-arsin-usb" \
     "${dst}/usr/bin/arsin-ctl" \
     "${dst}/www/arsinhub/cgi-bin/status.sh" \
