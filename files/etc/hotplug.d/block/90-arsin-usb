@@ -97,7 +97,7 @@ if [ "$ACTION" = "add" ]; then
 			cp -f /www/pxe/tools/ArsinShop_PostInstall.bat "$TLS_DIR/ArsinShop_PostInstall.bat" 2>/dev/null || true
 		fi
 
-		# Canonical symlinks so Web portals & SMB shares work regardless of uppercase/lowercase names
+		# Canonical symlinks for web portals (uhttpd)
 		ln -sfn "$ROMS_DIR" /www/arcade/usb-roms
 		ln -sfn /mnt/usb/arcade/emulatorjs /www/arcade/emulatorjs
 		ln -sfn "$PXE_DIR" /www/pxe/usb-pxe
@@ -106,6 +106,15 @@ if [ "$ACTION" = "add" ]; then
 		ln -sfn "$DRV_DIR" /var/run/arsin_drivers
 		ln -sfn "$TLS_DIR" /var/run/arsin_tools
 
+		# CRITICAL FOR KSMBD (Linux kernel SMB3): share root paths MUST be real directories, NEVER symlinks!
+		if [ -f /etc/config/ksmbd ]; then
+			uci set ksmbd.pxe_share.path="$PXE_DIR"
+			uci set ksmbd.sw_share.path="$SW_DIR"
+			uci set ksmbd.drv_share.path="$DRV_DIR"
+			uci set ksmbd.tools_share.path="$TLS_DIR"
+			uci commit ksmbd
+		fi
+
 		# Loop-mount any .ISO images in PXE folders automatically
 		[ -x /usr/bin/arsin-pxe-mount ] && /usr/bin/arsin-pxe-mount 2>/dev/null || true
 
@@ -113,7 +122,7 @@ if [ "$ACTION" = "add" ]; then
 		[ -f /mnt/usb/swapfile ] && swapon /mnt/usb/swapfile 2>/dev/null || true
 
 		logger -t arsin-usb "Mounted $DEV on /mnt/usb (PXE=$PXE_DIR, Roms=$ROMS_DIR)"
-		[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd reload 2>/dev/null || true
+		[ -x /etc/init.d/ksmbd ] && /etc/init.d/ksmbd restart 2>/dev/null || true
 		[ -x /etc/init.d/samba4 ] && /etc/init.d/samba4 reload 2>/dev/null || true
 		[ -x /etc/init.d/aria2 ] && /etc/init.d/aria2 restart 2>/dev/null || true
 	fi

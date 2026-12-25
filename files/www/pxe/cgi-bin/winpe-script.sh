@@ -43,7 +43,7 @@ printf 'echo   ArsinPXE v4.2 Repair Shop - Gigabit Windows Network Installer\r\n
 printf 'echo   Image : \\\\%s\\%s\\%s\r\n' "$LAN_IP" "$SHARE" "$SUB"
 printf 'echo ===========================================================================\r\n'
 printf 'echo.\r\n'
-printf 'echo [1/4] Initializing WinPE Network & SMB3 Client...\r\n'
+printf 'echo [1/4] Initializing WinPE Network and SMB3 Client...\r\n'
 printf 'wpeutil waitfornetwork >nul 2>&1\r\n'
 printf 'wpeutil disablefirewall >nul 2>&1\r\n'
 printf 'reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters /v AllowInsecureGuestAuth /t REG_DWORD /d 1 /f >nul 2>&1\r\n'
@@ -90,7 +90,9 @@ printf 'goto end\r\n'
 printf ':mount_fail\r\n'
 printf 'echo.\r\n'
 printf 'echo [!] Could not auto-mount \\\\%s\\%s. Running live diagnostic:\r\n' "$LAN_IP" "$SHARE"
-printf 'ipconfig | findstr /i "IPv4 Gateway"\r\n'
+printf 'ipconfig\r\n'
 printf 'ping -n 2 %s\r\n' "$LAN_IP"
+printf 'net use Z: /delete /y >nul 2>&1\r\n'
 printf 'net use Z: \\\\%s\\%s arsin123 /user:WORKGROUP\\arsin\r\n' "$LAN_IP" "$SHARE"
+printf 'dir Z:\\\r\n'
 printf ':end\r\n'

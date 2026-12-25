@@ -52,7 +52,7 @@ if [ -f /etc/config/ksmbd ]; then
 	uci set ksmbd.@globals[0].allow_guest_ipc='1'
 	uci set ksmbd.@globals[0].allow_legacy_protocols='1'
 
-	for PAIR in "usb_share:USB:/mnt/usb:no" "router_share:RouterShare:/srv/share:no" "pxe_share:PXE:/var/run/arsin_pxe:no" "pxe_iso:PXE-ISO:/tmp/pxe-mounts:yes" "sw_share:Software:/var/run/arsin_software:no" "drv_share:Drivers:/var/run/arsin_drivers:no" "tools_share:Tools:/var/run/arsin_tools:no"; do
+	for PAIR in "usb_share:USB:/mnt/usb:no" "router_share:RouterShare:/srv/share:no" "pxe_share:PXE:/mnt/usb/PXE:no" "pxe_iso:PXE-ISO:/tmp/pxe-mounts:yes" "sw_share:Software:/mnt/usb/Software:no" "drv_share:Drivers:/mnt/usb/Drivers:no" "tools_share:Tools:/mnt/usb/Tools:no"; do
 		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; REST2="${REST#*:}"; SPATH="${REST2%:*}"; SRO="${REST2##*:}"
 		uci -q delete "ksmbd.$SID"
 		uci set "ksmbd.$SID=share"
