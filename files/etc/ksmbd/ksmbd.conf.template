@@ -1,0 +1,16 @@
+[global]
+	netbios name = |NAME|
+	server string = |DESCRIPTION|
+	workgroup = |WORKGROUP|
+	interfaces = |INTERFACES|
+	bind interfaces only = yes
+	ipc timeout = 20
+	deadtime = 15
+	map to guest = Bad User
+	server min protocol = SMB2_02
+	server max protocol = SMB3_11
+	server signing = auto
+	store dos attributes = no
+	oplocks = no
+	crossmnt = yes
+	follow symlinks = yes

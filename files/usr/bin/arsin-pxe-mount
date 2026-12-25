@@ -8,16 +8,17 @@ MOUNT_BASE="/tmp/pxe-mounts"
 PXE_ROOT="$(get_pxe_root)"
 
 mkdir -p "$MOUNT_BASE"
+chmod 0777 "$MOUNT_BASE" 2>/dev/null || true
 ln -sfn "$MOUNT_BASE" /www/pxe/iso-mounts
 
 # Unmount stale ISO mounts first if requested
-if [ "${1:-}" = "unmount" ]; then
+if [ "${1:-}" = "unmount" ] || [ "${1:-}" = "remount" ]; then
 	for d in "$MOUNT_BASE"/*; do
 		[ -d "$d" ] || continue
 		is_mounted "$d" && umount -l "$d" 2>/dev/null || true
 		rmdir "$d" 2>/dev/null || true
 	done
-	exit 0
+	[ "${1:-}" = "unmount" ] && exit 0
 fi
 
 is_mounted "/mnt/usb" || exit 0
@@ -48,9 +49,9 @@ for SUB in windows Windows winpe WinPE isos ISOs; do
 		MNT="$MOUNT_BASE/$ID"
 		mkdir -p "$MNT"
 		if ! is_mounted "$MNT"; then
-			mount -o loop,ro "$ISO" "$MNT" 2>/dev/null || \
-			mount -t udf -o loop,ro "$ISO" "$MNT" 2>/dev/null || \
-			mount -t iso9660 -o loop,ro "$ISO" "$MNT" 2>/dev/null || true
+			mount -t udf -o loop,ro,uid=0,gid=0,mode=0555,dmode=0555,iocharset=utf8 "$ISO" "$MNT" 2>/dev/null || \
+			mount -t iso9660 -o loop,ro,uid=0,gid=0,mode=0555,dmode=0555 "$ISO" "$MNT" 2>/dev/null || \
+			mount -o loop,ro "$ISO" "$MNT" 2>/dev/null || true
 			if is_mounted "$MNT"; then
 				logger -t arsin-pxe "Loop-mounted ISO: $BN -> $MNT"
 			fi

@@ -53,15 +53,16 @@ printf 'ping -n 2 %s >nul\r\n' "$LAN_IP"
 printf 'echo [2/4] Mounting \\\\%s\\%s as Z: (SMB3 Authenticated)...\r\n' "$LAN_IP" "$SHARE"
 printf 'set RETRY=0\r\n'
 printf ':mount_loop\r\n'
-printf 'net use Z: /delete /y >nul 2>&1\r\n'
+printf 'net use * /delete /y >nul 2>&1\r\n'
 printf 'net use Z: \\\\%s\\%s arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\n' "$LAN_IP" "$SHARE"
 printf 'if not exist "Z:\\" net use Z: \\\\%s\\%s arsin123 /user:%s\\arsin >nul 2>&1\r\n' "$LAN_IP" "$SHARE" "$LAN_IP"
 printf 'if not exist "Z:\\" net use Z: \\\\%s\\%s "" /user:guest >nul 2>&1\r\n' "$LAN_IP" "$SHARE"
 printf 'if not exist "Z:\\" net use Z: \\\\%s\\%s >nul 2>&1\r\n' "$LAN_IP" "$SHARE"
+printf 'if exist "Z:\\%s\\sources\\install.wim" goto map_shop\r\n' "$SUB"
+printf 'if exist "Z:\\%s\\sources\\install.esd" goto map_shop\r\n' "$SUB"
+printf 'if exist "Z:\\%s\\sources\\install.swm" goto map_shop\r\n' "$SUB"
 printf 'if exist "Z:\\%s\\sources\\setup.exe" goto map_shop\r\n' "$SUB"
-printf 'if exist "Z:\\%s\\SOURCES\\SETUP.EXE" goto map_shop\r\n' "$SUB"
 printf 'if exist "Z:\\%s\\setup.exe" goto map_shop\r\n' "$SUB"
-printf 'if exist "Z:\\%s\\SETUP.EXE" goto map_shop\r\n' "$SUB"
 printf 'set /a RETRY+=1\r\n'
 printf 'if %%RETRY%% GEQ 8 goto mount_fail\r\n'
 printf 'echo   Waiting for Gigabit LAN / SMB3 (attempt %%RETRY%%/8)...\r\n'
@@ -73,20 +74,26 @@ printf 'net use D: \\\\%s\\Drivers  arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\
 printf 'net use S: \\\\%s\\Software arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\n' "$LAN_IP"
 printf 'net use T: \\\\%s\\Tools    arsin123 /user:WORKGROUP\\arsin >nul 2>&1\r\n' "$LAN_IP"
 printf 'echo       TIP: Need NVMe/VMD storage driver in Setup? Browse D:\\ !\r\n'
-printf 'echo [4/4] Launching Windows Setup GUI (please wait)...\r\n'
+printf 'echo [4/4] Launching Local RAM Windows Setup with Gigabit SMB3 Image...\r\n'
+printf 'set IMG_FILE=\r\n'
+printf 'if exist "Z:\\%s\\sources\\install.wim" set IMG_FILE=Z:\\%s\\sources\\install.wim\r\n' "$SUB" "$SUB"
+printf 'if not defined IMG_FILE if exist "Z:\\%s\\sources\\install.esd" set IMG_FILE=Z:\\%s\\sources\\install.esd\r\n' "$SUB" "$SUB"
+printf 'if not defined IMG_FILE if exist "Z:\\%s\\sources\\install.swm" set IMG_FILE=Z:\\%s\\sources\\install.swm\r\n' "$SUB" "$SUB"
+printf 'if exist "X:\\sources\\setup.exe" if defined IMG_FILE (\r\n'
+printf '    echo       Running X:\\sources\\setup.exe /installfrom:"%%IMG_FILE%%"\r\n'
+printf '    start "" /wait "X:\\sources\\setup.exe" /installfrom:"%%IMG_FILE%%"\r\n'
+printf '    goto after_setup\r\n'
+printf ')\r\n'
 printf 'cd /d "Z:\\%s"\r\n' "$SUB"
 printf 'if exist "Z:\\%s\\setup.exe" (\r\n' "$SUB"
-printf '    "Z:\\%s\\setup.exe"\r\n' "$SUB"
-printf ') else if exist "Z:\\%s\\SETUP.EXE" (\r\n' "$SUB"
-printf '    "Z:\\%s\\SETUP.EXE"\r\n' "$SUB"
-printf ') else if exist "X:\\sources\\setup.exe" (\r\n'
-printf '    if exist "Z:\\%s\\sources\\install.wim" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.wim"\r\n' "$SUB" "$SUB"
-printf '    if exist "Z:\\%s\\sources\\install.esd" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.esd"\r\n' "$SUB" "$SUB"
-printf '    if exist "Z:\\%s\\sources\\install.swm" "X:\\sources\\setup.exe" /installfrom:"Z:\\%s\\sources\\install.swm"\r\n' "$SUB" "$SUB"
+printf '    start "" /wait "Z:\\%s\\setup.exe"\r\n' "$SUB"
+printf ') else if exist "Z:\\%s\\sources\\setup.exe" (\r\n' "$SUB"
+printf '    start "" /wait "Z:\\%s\\sources\\setup.exe"\r\n' "$SUB"
 printf ')\r\n'
+printf ':after_setup\r\n'
 printf 'echo.\r\n'
 printf 'echo ===========================================================================\r\n'
-printf 'echo   Windows Setup launched! Keep this CMD window open while installing.\r\n'
+printf 'echo   Windows Setup finished or closed.\r\n'
 printf 'echo   Shop Drives ready: Z: (Windows)  D: (Drivers)  S: (Software)  T: (Tools)\r\n'
 printf 'echo   Type "wpeutil reboot" when finished to restart the PC.\r\n'
 printf 'echo ===========================================================================\r\n'
@@ -96,7 +103,7 @@ printf 'echo.\r\n'
 printf 'echo [!] Could not auto-mount \\\\%s\\%s. Running live diagnostic:\r\n' "$LAN_IP" "$SHARE"
 printf 'ipconfig\r\n'
 printf 'ping -n 2 %s\r\n' "$LAN_IP"
-printf 'net use Z: /delete /y >nul 2>&1\r\n'
+printf 'net use * /delete /y >nul 2>&1\r\n'
 printf 'net use Z: \\\\%s\\%s arsin123 /user:WORKGROUP\\arsin\r\n' "$LAN_IP" "$SHARE"
 printf 'dir Z:\\\r\n'
 printf ':end\r\n'

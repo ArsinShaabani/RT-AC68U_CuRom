@@ -50,7 +50,7 @@ if [ -f /etc/config/ksmbd ]; then
 	uci set ksmbd.@globals[0].workgroup='WORKGROUP'
 	uci set ksmbd.@globals[0].description='ASUS RT-AC68U CuRom v4 Repair Shop NAS'
 	uci set ksmbd.@globals[0].allow_guest_ipc='1'
-	uci set ksmbd.@globals[0].allow_legacy_protocols='1'
+	uci set ksmbd.@globals[0].allow_legacy_protocols='0'
 
 	for PAIR in "usb_share:USB:/mnt/usb:no" "router_share:RouterShare:/srv/share:no" "pxe_share:PXE:/mnt/usb/PXE:no" "pxe_iso:PXE-ISO:/tmp/pxe-mounts:yes" "sw_share:Software:/mnt/usb/Software:no" "drv_share:Drivers:/mnt/usb/Drivers:no" "tools_share:Tools:/mnt/usb/Tools:no"; do
 		SID="${PAIR%%:*}"; REST="${PAIR#*:}"; SNAME="${REST%%:*}"; REST2="${REST#*:}"; SPATH="${REST2%:*}"; SRO="${REST2##*:}"
@@ -74,6 +74,10 @@ if [ -f /etc/config/ksmbd ]; then
 	fi
 
 	uci commit ksmbd
+	# Ensure per-share crossmnt (for loop-mounted ISOs), no DOS xattr (exFAT/UDF), and no oplocks (Windows Setup stability)
+	if [ -f /etc/init.d/ksmbd ] && ! grep -q 'crossmnt = yes' /etc/init.d/ksmbd; then
+		awk '{print} /guest ok = %s/{print "\t\tprintf \"\\tcrossmnt = yes\\n\\tstore dos attributes = no\\n\\toplocks = no\\n\""}' /etc/init.d/ksmbd > /tmp/ksmbd.init.tmp && mv /tmp/ksmbd.init.tmp /etc/init.d/ksmbd && chmod +x /etc/init.d/ksmbd
+	fi
 	/etc/init.d/ksmbd enable 2>/dev/null || true
 fi
 
