@@ -2,6 +2,7 @@ build/
 build-wifi/
 dist/
 dist-wifi/
+dist-usb/
 release/
 *.trx
 *.tar.zst
