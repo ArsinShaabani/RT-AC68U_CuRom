@@ -132,6 +132,22 @@ for P in /etc/arsinlocalshare/ /etc/vsftpd.conf /etc/dnsmasq.conf /etc/arsin-pxe
 	grep -q "^${P}$" /etc/sysupgrade.conf 2>/dev/null || echo "$P" >> /etc/sysupgrade.conf
 done
 
+# 10b. Zero-OOM bcm53xx sysupgrade patch (allows flashing >60MB TRX on 256MB RAM routers cleanly!)
+if [ -f /lib/upgrade/platform.sh ] && ! grep -q 'remount,size=190M /tmp' /lib/upgrade/platform.sh; then
+	awk '
+	/otrx extract "\$trx"/ {
+		print "\tmount -o remount,size=190M /tmp 2>/dev/null || true"
+		print "\tlocal root_off=$(get_le_long_at \"$trx\" $((${offset:-0} + 20)))"
+		print "\totrx extract \"$trx\" ${offset:+-o $offset} -1 $dir/kernel && dd if=\"$trx\" of=\"$dir/root\" bs=131072 skip=$(( (${offset:-0} + root_off) / 131072 )) 2>/dev/null"
+		skip=3
+		next
+	}
+	skip > 0 { skip--; next }
+	/# Firmwares without UBI image/ { print "\trm -f \"$trx\"\n" }
+	{ print }
+	' /lib/upgrade/platform.sh > /tmp/platform.sh.new && sh -n /tmp/platform.sh.new && mv /tmp/platform.sh.new /lib/upgrade/platform.sh
+fi
+
 # 11. Ensure scripts are executable and enable safeboot guard
 chmod +x /etc/init.d/arsinlocalshare /etc/init.d/arsin-safeboot /usr/bin/arsin-ctl /usr/bin/arsin-pxe-mount /usr/bin/arsin-backup \
 	/etc/hotplug.d/block/90-arsin-usb /www/arsinhub/cgi-bin/status.sh /www/arsinhub/cgi-bin/backup.sh \
