@@ -13,7 +13,7 @@ uci set system.@system[0].zram_comp_algo='lz4'
 uci -q delete system.led_usb3
 uci set system.led_usb3=led
 uci set system.led_usb3.name='USB3'
-uci set system.led_usb3.sysfs='blue:usb3'
+uci set system.led_usb3.sysfs='bcm53xx:blue:usb3'
 uci set system.led_usb3.trigger='usbport'
 uci add_list system.led_usb3.port='usb1-port1'
 uci add_list system.led_usb3.port='usb2-port1'
