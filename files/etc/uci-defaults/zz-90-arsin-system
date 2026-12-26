@@ -55,6 +55,8 @@ if [ -d /www/luci-static/argon ]; then
 	uci commit luci
 fi
 uci -q set uhttpd.main.rfc1918_filter='1'
+uci -q set uhttpd.main.script_timeout='180'
+uci -q set uhttpd.main.network_timeout='120'
 
 # 5. Friendly local DNS names + built-in TFTP server for ArsinPXE Netboot
 LAN_IP=$(uci -q get network.lan.ipaddr || echo "192.168.50.1")

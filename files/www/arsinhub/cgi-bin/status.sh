@@ -158,7 +158,7 @@ if [ -d /mnt/usb/Backups ]; then
 	[ -n "$BACKUP_LAST" ] && BACKUP_LAST=$(json_escape "$(basename "$BACKUP_LAST")")
 fi
 
-CUROM_VER="4.5.0-WiFi-PXE-Pro"
+CUROM_VER="4.5.1-WiFi-PXE-Pro"
 
 cat <<EOF
 {

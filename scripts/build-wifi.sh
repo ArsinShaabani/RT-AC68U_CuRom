@@ -6,7 +6,7 @@ set -euo pipefail
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-CUROM_VER="${CUROM_VER:-4.5.0-WiFi-PXE-Pro}"
+CUROM_VER="${CUROM_VER:-4.5.1-WiFi-PXE-Pro}"
 PR_NUM="${PR_NUM:-26717}"
 JOBS="${JOBS:-$(nproc)}"
 
